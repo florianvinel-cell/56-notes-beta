@@ -233,6 +233,8 @@ h1 .n{font-style:italic;color:var(--gold)}
 .steps li.now i{border-color:var(--gold);box-shadow:0 0 12px rgba(var(--acc),.6)}
 .step{display:grid;justify-items:center;text-align:center;gap:1rem}
 .step.enter{animation:enter .9s ease both}
+.catch-exit{display:block;margin:1.1rem auto 0}
+#st-raconter .catch-date,#st-traduire .catch-date{margin-bottom:.5rem;color:rgba(var(--acc),.85)}
 .step-date{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
 h2{font-family:var(--f-display);font-weight:300;font-size:clamp(2.3rem,8vw,3.4rem);line-height:1;margin:0;letter-spacing:-.01em;text-wrap:balance}
 .step-sub{color:var(--muted);margin:0;max-width:28rem;text-wrap:balance}
@@ -671,6 +673,7 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
       </div>
 
       <div class="step" id="st-raconter" hidden>
+        <p class="step-date catch-date" hidden></p>
         <h2 id="storyTitle" data-en="Tell your day">Raconte ta journée</h2>
         <p class="step-sub" data-en="What happened, and how you felt. In your own words.">Ce qui s’est passé, et comment tu t’es senti. Avec tes mots.</p>
         <textarea class="story" id="story" aria-labelledby="storyTitle" spellcheck="true"></textarea>
@@ -679,9 +682,11 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
           <button class="ghost" id="micBtn" type="button" aria-pressed="false" hidden data-en="Speak">Parler</button>
           <button class="glow" id="storyNext" type="button" disabled data-en="Continue">Continuer</button>
         </div>
+        <button class="link catch-exit" type="button" hidden data-en="Back to tonight">Revenir à ce soir</button>
       </div>
 
       <div class="step" id="st-traduire" hidden>
+        <p class="step-date catch-date" hidden></p>
         <h2 data-en="Translate">Traduire</h2>
         <p class="step-sub" id="trSub">Plus haut, plus bas, ou à la même hauteur qu’hier ? Fais glisser l’étoile.</p>
         <div class="tr-stage" id="trStage">
@@ -693,6 +698,7 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
         </div>
         <p class="tr-label" aria-live="polite"><span class="tr-note" id="trNote"></span><span class="tr-rel" id="trRel"></span></p>
         <button class="glow" id="trPose" type="button" data-en="Place this note">Poser cette note</button>
+        <button class="link catch-exit" type="button" hidden data-en="Back to tonight">Revenir à ce soir</button>
       </div>
 
       <div class="step" id="st-done" hidden>
@@ -843,7 +849,7 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
         </div>
       </div>
       <p class="day-why" id="dayWhy"></p>
-      <div class="day-acts"><button class="link" id="dayWeekEnd" type="button" hidden>Revoir la semaine</button><button class="link" id="dayCopy" type="button" hidden>Copier</button><button class="link day-rawbtn" id="dayRawBtn" type="button" hidden>Ce que j’ai dit, tel quel</button></div>
+      <div class="day-acts"><button class="link" id="dayWeekEnd" type="button" hidden>Revoir la semaine</button><button class="link" id="dayCopy" type="button" hidden>Copier</button><button class="link day-rawbtn" id="dayRawBtn" type="button" hidden>Ce que j’ai dit, tel quel</button><button class="link" id="dayCatch" type="button" hidden>Raconter ce soir-là</button></div>
       <p class="day-raw" id="dayRaw" hidden></p>
     </div>
     <div class="row day-nav">
@@ -1851,6 +1857,7 @@ function route(){
   document.documentElement.classList.toggle('lockscroll',h==="soir"||h==="pierres");
   if(changed&&h!=="pierres"){ var v=VIEWS[h]; v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); window.scrollTo(0,0); }
   if(h==="ciel") ensureSky();
+  if(h!=="soir"&&CATCH) soirSwap(null);
   if(h==="soir") enterSoir(true);
   if(h==="carnet") closeReader();
   if(h==="pierres") PZ.enter(); else PZ.leave();
@@ -2324,6 +2331,7 @@ function fillCard(d){
   moonSvg($('dayMoonSvg'),d.moon);
   var rb=$('dayRawBtn'),rr=$('dayRaw'); rr.hidden=true; rb.hidden=!(d.status==="lived"&&d.recit); rr.textContent=d.recit||""; rb.textContent=L("Ce que j’ai dit, tel quel","What I said, word for word");
   var cb=$('dayCopy'); cb.hidden=d.status!=="lived"; cb.textContent=L("Copier","Copy");
+  var kb=$('dayCatch'); kb.hidden=d.status!=="silence"; kb.textContent=L("Raconter ce soir-là","Tell that evening");
   var wb=$('dayWeekEnd'); wb.hidden=!(d.d===6&&d.w>=0&&d.status==="lived"); wb.textContent=L("Revoir la semaine","See the week again");
   $('prevDay').disabled=!dayAt(d.i-1); $('nextDay').disabled=d.i===55;
 }
@@ -2347,6 +2355,7 @@ sheetBack.addEventListener('click',closeSheet);
 document.addEventListener('keydown',function(e){ if(e.key==="Escape"&&sheetOpen) closeSheet(); });
 $('prevDay').addEventListener('click',function(){ var p=selected&&dayAt(selected.i-1); if(p) openSheet(p,true); });
 $('nextDay').addEventListener('click',function(){ var n2=selected&&selected.i<55&&dayAt(selected.i+1); if(n2) openSheet(n2,true); });
+$('dayCatch').addEventListener('click',function(){ var d=selected; closeSheet(); setTimeout(function(){ catchStart(d); },REDUCED?0:260); });
 $('playWeek').addEventListener('click',function(){ playWeek(selected?selected.w:0); });
 function dotPing(d){ var el=$('carteDots').querySelector('.cd[data-iso="'+d.iso+'"]'); if(!el) return; el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); }
 function playWeek(w){
@@ -2978,7 +2987,11 @@ function playIntro(){
 
 // ===== Ce soir : le rituel, un écran à la fois =====
 var STEPS=["presence","raconter","traduire","contempler"],soirStep=null,breatheOnly=false;
-function today(){ return TODAY_I<56?dayAt(TODAY_I):null; }
+// Un soir passé resté silencieux peut encore se raconter (depuis sa fiche) : pendant ce temps, le rituel porte sur lui.
+var CATCH=null;
+function catchDay(){ if(!CATCH) return null; for(var i=0;i<ALLDAYS.length;i++){ var d=ALLDAYS[i]; if(d.iso===CATCH&&d.i<TODAY_I) return d; } return null; }
+function today(){ var c=catchDay(); if(c) return c; return TODAY_I<56?dayAt(TODAY_I):null; }
+function soirI(){ var c=catchDay(); return c?c.i:TODAY_I; }
 function showStep(s){
   soirStep=s;
   ["presence","raconter","traduire","done"].forEach(function(k){ $('st-'+k).hidden=k!==s; });
@@ -2994,6 +3007,8 @@ function enterSoir(fresh){
   var td=today();
   var dateTxt=td?cap(fmtD(td.date,{weekday:'long',day:'numeric',month:'long'}))+" · "+weekLabel(td.w):"";
   $('soirDate').textContent=dateTxt; $('doneDate').textContent=dateTxt;
+  var cd=catchDay(); document.querySelectorAll('.catch-date').forEach(function(el){ el.hidden=!cd; el.textContent=cd?dateTxt+" · "+L("un soir passé","a past evening"):""; });
+  document.querySelectorAll('.catch-exit').forEach(function(el){ el.hidden=!cd; });
   if(!td){
     $('doneTitle').textContent=TODAY_I<0?L("Le premier soir n’est pas encore venu","The first evening hasn’t come yet"):L("Les 56 soirs sont passés","The 56 evenings have passed");
     $('doneNote').textContent=TODAY_I<0?L("Il commencera le ","It will begin on ")+fmtD(START,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+".":L("Le ciel est complet. Tu peux encore respirer ici quand tu veux.","The sky is complete. You can still come and breathe here whenever you like.");
@@ -3001,10 +3016,16 @@ function enterSoir(fresh){
     if(fresh||soirStep!=="presence") showStep("done"); return;
   }
   if(td.status==="lived"){
-    $('doneTitle').textContent=L("La note de ce soir est posée","Tonight’s note is placed"); $('doneNote').textContent=noteLabel(td); $('doneSee').hidden=false;
-    var rb=$('doneRedo'); rb.hidden=!!NOTES[td.iso]; rb.classList.remove('ask'); rb.textContent=L("Reprendre la note de ce soir","Redo tonight’s note");
+    var past=td.i<TODAY_I;
+    $('doneTitle').textContent=past?L("La note de ce soir-là est posée","That evening’s note is placed"):L("La note de ce soir est posée","Tonight’s note is placed"); $('doneNote').textContent=noteLabel(td); $('doneSee').hidden=false;
+    var rb=$('doneRedo'); rb.hidden=!!NOTES[td.iso]||past; rb.classList.remove('ask'); rb.textContent=L("Reprendre la note de ce soir","Redo tonight’s note");
     if(soirStep==="presence"&&breatheOnly&&!fresh) return;
     if(fresh||soirStep!=="contempler") { breatheOnly=false; showStep("done"); }
+    return;
+  }
+  if(catchDay()){
+    if(fresh&&soirStep!=="raconter"&&soirStep!=="traduire") showStep("raconter");
+    else if(fresh&&soirStep==="traduire") layoutTr();
     return;
   }
   if(fresh&&!soirStep) showStep("presence");
@@ -3012,6 +3033,19 @@ function enterSoir(fresh){
   else if(fresh&&soirStep==="presence") layoutPresence();
   else if(fresh&&soirStep==="traduire") layoutTr();
 }
+function soirSwap(iso){
+  CATCH=iso||null;
+  var k=draftKey(); story.value=k?(lsGet(k)||""):""; storyChanged();
+  tr.set=false; tr.ghost=null; tr.heardFor=null; tr.hear=null; preWritten=null; earlyUp={raw:null,p:null};
+  loadBrouillon();
+}
+function catchStart(d){
+  if(!d||d.status!=="silence") return;
+  soirSwap(d.iso); soirStep=null;
+  if(location.hash==="#soir") route(); else location.hash="#soir";
+}
+function catchEnd(){ if(!CATCH) return; soirSwap(null); if(currentView==="soir"){ soirStep=null; enterSoir(true); } }
+document.querySelectorAll('.catch-exit').forEach(function(el){ el.addEventListener('click',catchEnd); });
 $('doneSee').addEventListener('click',function(){ var td=today()||LIVED[LIVED.length-1]; location.hash="#ciel"; setTimeout(function(){ if(td) openSheet(td,true); },650); });
 $('doneBreathe').addEventListener('click',function(){ breatheOnly=true; pres.done=false; pres.progress=0; presReset(); showStep("presence"); });
 // Reprendre ce soir : efface la note posée (pas les soirs passés) et rouvre le récit, en deux touchers.
@@ -3375,9 +3409,9 @@ function trLabel(){
   var m=tr.scale[tr.idx],n=midiToNote(m); $('trNote').textContent=noteName(n);
   var rel;
   if(tr.yIdx===null) rel=L("La première étoile de ce ciel.","The first star in this sky.");
-  else if(LANG==="en"){ var de=tr.idx-tr.yIdx,refE=tr.prev&&tr.prev.i===TODAY_I-1?"yesterday":"the last evening";
+  else if(LANG==="en"){ var de=tr.idx-tr.yIdx,refE=tr.prev&&tr.prev.i===soirI()-1?"yesterday":"the last evening";
     rel=de===0?"At the same height as "+refE+".":cap(numWord(Math.abs(de)))+" step"+(Math.abs(de)>1?"s":"")+(de>0?" above ":" below ")+refE+"."; }
-  else { var d=tr.idx-tr.yIdx,ref=tr.prev&&tr.prev.i===TODAY_I-1?"hier":"le dernier soir",refA=ref==="hier"?"qu’hier":"que le dernier soir";
+  else { var d=tr.idx-tr.yIdx,ref=tr.prev&&tr.prev.i===soirI()-1?"hier":"le dernier soir",refA=ref==="hier"?"qu’hier":"que le dernier soir";
     if(d===0) rel="À la même hauteur "+refA+".";
     else rel=cap(numFr(Math.abs(d),false))+" degré"+(Math.abs(d)>1?"s":"")+(d>0?" au-dessus ":" en dessous ")+(ref==="hier"?"d’hier.":"du dernier soir."); }
   $('trRel').textContent=rel;
@@ -3406,7 +3440,7 @@ function frameTr(now){
     tctx.setLineDash([2,5]); tctx.strokeStyle='rgba('+ACC+',.3)'; tctx.beginPath(); tctx.moveTo(xp,yp); tctx.lineTo(xn,yn); tctx.stroke(); tctx.setLineDash([]);
     tctx.globalCompositeOperation='lighter'; tctx.globalAlpha=.6; tctx.drawImage(sprite(cp),xp-22,yp-22,44,44); tctx.globalAlpha=1; tctx.globalCompositeOperation='source-over';
     tctx.fillStyle='rgba('+SKY.core+',.8)'; tctx.beginPath(); tctx.arc(xp,yp,1.5,0,6.283); tctx.fill();
-    tctx.fillStyle='rgba(168,159,146,.8)'; tctx.fillText(tr.prev.i===TODAY_I-1?L("HIER","YESTERDAY"):L("DERNIER SOIR","LAST EVENING"),xp-18,yp+26);
+    tctx.fillStyle='rgba(168,159,146,.8)'; tctx.fillText(tr.prev.i===soirI()-1?L("HIER","YESTERDAY"):L("DERNIER SOIR","LAST EVENING"),xp-18,yp+26);
   }
   var g=tr.ghost;
   if(g){
@@ -3434,7 +3468,7 @@ function frameTr(now){
   for(var k=0;k<tr.parts.length;k++){ var p=tr.parts[k],a=p.a+t*.0005*p.sp*SPD; tctx.fillStyle='rgba('+(col[0]|0)+','+(col[1]|0)+','+(col[2]|0)+','+((.25+.35*Math.sin(t*.002+p.ph))*(1-p.r/34)).toFixed(3)+')'; tctx.fillRect(xn+Math.cos(a)*p.r,yn+Math.sin(a)*p.r*.8,p.s,p.s); }
   var sz=34+5*Math.sin(t*.002); tctx.drawImage(sprite(col),xn-sz,yn-sz,sz*2,sz*2);
   tctx.globalCompositeOperation='source-over'; tctx.fillStyle='rgba('+SKY.core+',.98)'; tctx.beginPath(); tctx.arc(xn,yn,2,0,6.283); tctx.fill();
-  tctx.fillStyle='rgba('+ACC+',.85)'; tctx.fillText(L("CE SOIR","TONIGHT"),xn-17,yn+30);
+  tctx.fillStyle='rgba('+ACC+',.85)'; tctx.fillText(catchDay()?L("CE SOIR-LÀ","THAT EVENING"):L("CE SOIR","TONIGHT"),xn-17,yn+30);
 }
 // ----- mettre le récit en mots : ce que faisait Claude à la main au début du projet -----
 // 1. tout de suite, sur l'appareil : on retire les hésitations et les mots répétés de la dictée ;
@@ -3539,6 +3573,7 @@ $('trPose').addEventListener('click',function(){
   var n=midiToNote(tr.scale[tr.idx]),raw=story.value.trim(),rel=$('trRel').textContent||"";
   // le « pourquoi » d'abord nettoyé sur place (hésitations, mots répétés), puis mis en mots par Claude en arrière-plan ; le récit brut reste à côté
   var entry={iso:td.iso,note:n.note,acc:n.acc,oct:n.oct,why:cleanSpeech(raw),recit:raw,created:new Date().toISOString()};
+  if(td.i<TODAY_I) entry.plus_tard=true; // un soir passé, raconté après coup
   if(usePreWritten(td)){ // déjà mis en mots : on garde ce texte, le brut vient de la conversation
     entry.why=preWritten.texte; entry.recit=preWritten.recit;
     earlyUp={raw:preWritten.recit,p:Promise.resolve(preWritten.texte)};
@@ -4729,7 +4764,7 @@ bootLock();
 </script>
 <script>
 (function(){
-  var ICI='1b21cb2400', K='56n-maj', pending=null;
+  var ICI='0bd59e825f', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
