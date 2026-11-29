@@ -296,6 +296,17 @@ html.lockscroll body{min-height:100vh;min-height:100dvh} /* sinon le corps, pres
 .m-meta{display:flex;align-items:center;gap:.5rem;margin:.85rem 0 .35rem;font-family:var(--f-mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .m-meta svg{width:14px;height:14px;flex:none}
 .m-card .m-ex{font-family:var(--f-display);font-style:italic;font-weight:300;font-size:1.3rem;line-height:1.4;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.m-son{display:flex;align-items:center;gap:.9rem;margin:-.2rem 0 1.3rem}
+.m-play{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(var(--acc),.45);background:rgba(var(--acc),.06);display:grid;place-items:center;cursor:pointer;transition:background .3s,box-shadow .3s}
+.m-play svg{width:18px;height:18px;fill:var(--gold)}
+.m-play .pa{display:none}.m-play[aria-pressed="true"] .pa{display:inline}.m-play[aria-pressed="true"] .pl{display:none}
+.m-play[aria-pressed="true"]{box-shadow:0 0 18px 2px rgba(var(--acc),.25)}
+.m-play:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+.m-sonmeta{flex:1;display:grid;gap:.45rem;min-width:0}
+.m-sontitle{font-family:var(--f-display);font-style:italic;font-size:1.15rem;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-bar{display:block;height:1px;background:var(--hair);position:relative;overflow:hidden}
+.m-bar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--gold)}
+.m-meta .m-note{color:var(--gold)}
 .m-reader .m-big{display:block;width:100%;height:auto;border-radius:16px;margin:1.1rem 0 1.1rem}
 .m-reader .r-date{margin-bottom:1.2rem}
 .m-reader #mBody p::first-letter{float:none;font:inherit;padding:0;color:inherit;line-height:inherit}
@@ -777,6 +788,7 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
       <article class="reader m-reader" id="mReader" hidden>
         <button class="link" id="mBack" type="button" data-en="← the mornings">← les matins</button>
         <img class="m-big" id="mBig" alt="">
+        <div class="m-son" id="mSon" hidden><button class="m-play" id="mPlay" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.5v13l10.5-6.5Z"/><path class="pa" d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/></svg></button><span class="m-sonmeta"><span class="m-sontitle" id="mSonTitle"></span><span class="m-bar"><i id="mBar"></i></span></span></div>
         <div class="r-date" id="mDate"></div>
         <div id="mBody"></div>
         <button class="redo" id="mDel" type="button">Effacer ce matin</button>
@@ -1907,6 +1919,7 @@ function route(){
   if(h!=="soir"&&CATCH) soirSwap(null);
   if(h==="soir") enterSoir(true);
   if(h==="carnet"){ closeReader(); closeMReader(); }
+  else if(typeof mSonStop==="function") mSonStop();
   if(h==="pierres") PZ.enter(); else PZ.leave();
   closeSheet();
 }
@@ -3892,6 +3905,7 @@ function renderMatins(){
     var b=document.createElement('button'); b.type="button"; b.className="m-card"; b.style.animationDelay=Math.min(j,6)*.07+"s";
     var im=document.createElement('img'); im.className="m-ph"; im.alt=""; im.loading="lazy"; im.decoding="async"; im.src=matinSrc(it.m);
     var meta=document.createElement('div'); meta.className="m-meta"; moonMeta(it.m.d,meta);
+    if(it.m.son){ var mn=document.createElement('span'); mn.className="m-note"; mn.textContent=" · ♪ "+(it.m.son_titre||L("une musique","a piece")); meta.appendChild(mn); }
     b.appendChild(im); b.appendChild(meta);
     var ps=matinParas(it.m.texte); if(ps.length){ var ex=document.createElement('p'); ex.className="m-ex"; ex.textContent=ps[0]; b.appendChild(ex); }
     b.setAttribute('aria-label',L("Le matin du ","The morning of ")+fmtD(dateOf(it.m.d),{weekday:'long',day:'numeric',month:'long'}));
@@ -3901,13 +3915,40 @@ function renderMatins(){
 }
 function openMReader(it){
   mItem=it; $('mBig').src=matinSrc(it.m); moonMeta(it.m.d,$('mDate'));
+  mSonStop(true); $('mSon').hidden=!it.m.son; $('mSonTitle').textContent=it.m.son_titre||""; $('mBar').style.width="0";
+  if(it.m.son){ $('mPlay').setAttribute('aria-label',L("Écouter ","Listen to ")+(it.m.son_titre||"")); if(drone) mSonPlay(it.m.son); } // la musique allumée : le matin s'ouvre avec sa musique
   var body=$('mBody'); body.innerHTML="";
   matinParas(it.m.texte).forEach(function(t,k){ var p=document.createElement('p'); p.textContent=t; p.className="enter"; p.style.animationDelay=(k*.14)+"s"; body.appendChild(p); });
   var del=$('mDel'); del.classList.remove('ask'); del.textContent=L("Effacer ce matin","Erase this morning");
   $('carnetIndex').hidden=true; $('mReader').hidden=false; window.scrollTo(0,0); $('mBack').focus({preventScroll:true});
 }
-function closeMReader(){ if($('mReader').hidden) return; $('mReader').hidden=true; $('carnetIndex').hidden=false; mItem=null; }
+function closeMReader(){ mSonStop(); if($('mReader').hidden) return; $('mReader').hidden=true; $('carnetIndex').hidden=false; mItem=null; }
 $('mBack').addEventListener('click',function(){ closeMReader(); window.scrollTo(0,0); });
+// la musique d'un matin : elle passe par le volume de l'app, et la musique de fond s'efface le temps qu'elle joue
+var mSon={src:null,bufs:{},node:null,g:null,t0:0,dur:0,raf:0,tok:0};
+function mDuck(on){ if(!AC) return; var t=AC.currentTime; [volAmb,volDrone].forEach(function(g){ if(!g) return; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(on?0:1,t+(on?.8:2.5)); }); }
+function mSonUi(){ var on=!!mSon.node; $('mPlay').setAttribute('aria-pressed',on?'true':'false'); }
+function mSonTick(){ if(!mSon.node) return; var p=clamp((AC.currentTime-mSon.t0)/mSon.dur,0,1); $('mBar').style.width=(p*100)+"%"; mSon.raf=requestAnimationFrame(mSonTick); }
+function mSonStop(instant){
+  mSon.tok++; cancelAnimationFrame(mSon.raf);
+  if(mSon.node){ var n=mSon.node,g=mSon.g,t=AC.currentTime; mSon.node=null; mSon.g=null;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0,t+(instant?.05:.6)); try{ n.stop(t+(instant?.08:.65)); }catch(e){} mDuck(false); }
+  mSonUi();
+}
+function mSonPlay(src){
+  var c=audio(); if(c.state==="suspended") c.resume();
+  var tok=++mSon.tok; mSon.src=src;
+  var have=mSon.bufs[src]?Promise.resolve(mSon.bufs[src]):fetch(src).then(function(r){ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function(ab){ return new Promise(function(res,rej){ c.decodeAudioData(ab,res,rej); }); }).then(function(b){ mSon.bufs[src]=b; return b; });
+  $('mPlay').setAttribute('aria-pressed','true');
+  have.then(function(b){
+    if(tok!==mSon.tok) return;
+    var n=c.createBufferSource(),g=c.createGain(),t=c.currentTime+.05; n.buffer=b; g.gain.value=0; g.gain.linearRampToValueAtTime(1,t+.4);
+    n.connect(g); g.connect(volAll||c.destination); n.start(t);
+    mSon.node=n; mSon.g=g; mSon.t0=t; mSon.dur=b.duration; mDuck(true); mSonUi(); mSonTick();
+    n.onended=function(){ if(mSon.node!==n) return; mSon.node=null; mSon.g=null; cancelAnimationFrame(mSon.raf); $('mBar').style.width="100%"; mDuck(false); mSonUi(); };
+  }).catch(function(){ if(tok!==mSon.tok) return; $('mPlay').setAttribute('aria-pressed','false'); toast(L("Cette musique ne se joue pas ici.","This piece can’t play here.")); });
+}
+$('mPlay').addEventListener('click',function(){ if(!mItem||!mItem.m.son) return; if(mSon.node||$('mPlay').getAttribute('aria-pressed')==="true") mSonStop(); else { $('mBar').style.width="0"; mSonPlay(mItem.m.son); } });
 var mDelTimer=null;
 $('mDel').addEventListener('click',function(){
   var del=$('mDel'),it=mItem; if(!it) return;
@@ -4943,7 +4984,7 @@ bootLock();
 </script>
 <script>
 (function(){
-  var ICI='9bca29c63d', K='56n-maj', pending=null;
+  var ICI='cf4765a3c0', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
