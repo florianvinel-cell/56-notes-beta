@@ -278,6 +278,28 @@ html.lockscroll body{min-height:100vh;min-height:100dvh} /* sinon le corps, pres
 /* le carnet */
 .carnet-head{padding-block:1.5rem 1.2rem;display:grid;justify-items:start;gap:0}
 .c-new{margin-top:1.1rem}
+/* deux rayons dans le carnet : les pensées, les matins */
+.c-tabs{display:flex;gap:1.6rem;width:100%;margin-top:1rem;border-bottom:1px solid var(--hair)}
+.c-tabs button{background:none;border:0;border-bottom:1px solid transparent;margin-bottom:-1px;padding:.6rem 0;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:color .3s,border-color .3s}
+.c-tabs button[aria-selected="true"]{color:var(--gold);border-bottom-color:var(--gold)}
+.c-tabs button:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+/* les matins : une photo et quelques lignes */
+.m-pick{position:relative;display:grid;place-items:center;min-height:11rem;border:1px dashed rgba(var(--acc),.3);border-radius:16px;overflow:hidden;cursor:pointer;color:var(--muted);font-size:.95rem;background:rgba(var(--acc),.03)}
+.m-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.m-pick img{display:block;width:100%;height:auto;max-height:55vh;object-fit:cover}
+.m-pick.has #mPickTxt{position:absolute;bottom:.6rem;right:.8rem;font-family:var(--f-mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#f3ead9;background:rgba(10,8,8,.55);padding:.3rem .6rem;border-radius:99px}
+.m-list{display:grid;gap:2.4rem;padding:1.4rem 0 2rem}
+.m-card{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer;animation:enter .8s ease both}
+.m-card .m-ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:rgba(var(--acc),.05);transition:filter .4s}
+.m-card:hover .m-ph{filter:brightness(1.06)}
+.m-card:focus-visible{outline:1px solid var(--gold);outline-offset:6px;border-radius:14px}
+.m-meta{display:flex;align-items:center;gap:.5rem;margin:.85rem 0 .35rem;font-family:var(--f-mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.m-meta svg{width:14px;height:14px;flex:none}
+.m-card .m-ex{font-family:var(--f-display);font-style:italic;font-weight:300;font-size:1.3rem;line-height:1.4;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.m-reader .m-big{display:block;width:100%;height:auto;border-radius:16px;margin:1.1rem 0 1.1rem}
+.m-reader .r-date{margin-bottom:1.2rem}
+.m-reader #mBody p::first-letter{float:none;font:inherit;padding:0;color:inherit;line-height:inherit}
+.m-reader #mBody p:first-child{font-family:var(--f-display);font-style:italic;font-size:1.5rem;line-height:1.45;color:var(--text)}
 /* le carnet comme une ligne du temps : semaines, puis jours ; un jour s'ouvre sur ses pensées */
 .timeline{display:grid;gap:.4rem;padding-bottom:1rem}
 .c-week{margin:1.4rem 0 .3rem;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;gap:.7rem;align-items:center}
@@ -719,9 +741,24 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
       <div id="carnetIndex">
         <div class="carnet-head">
           <h2 data-en="The notebook">Le carnet</h2>
-          <p class="step-sub" style="text-align:left;margin-top:.8rem" data-en="The thoughts that didn’t find a note.">Les pensées qui n’ont pas trouvé de note.</p>
+          <div class="c-tabs" role="tablist" aria-label="Le carnet" data-en-aria="The notebook">
+            <button type="button" role="tab" id="tabPensees" aria-selected="true" data-en="Thoughts">Les pensées</button>
+            <button type="button" role="tab" id="tabMatins" aria-selected="false" data-en="Mornings">Les matins</button>
+          </div>
+          <p class="step-sub" id="carnetSub" style="text-align:left;margin-top:.9rem">Les pensées qui n’ont pas trouvé de note.</p>
           <button class="glow c-new" id="penseeOpen" type="button" data-en="A new thought">Une nouvelle pensée</button>
+          <button class="glow c-new" id="matinOpen" type="button" hidden data-en="A new morning">Un nouveau matin</button>
         </div>
+        <section class="composer" id="mComposer" hidden aria-labelledby="mCompTitle">
+          <p class="step-date" id="mCompDate"></p>
+          <h3 id="mCompTitle" data-en="A new morning">Un nouveau matin</h3>
+          <label class="m-pick" id="mPick"><input type="file" accept="image/*" id="mFile"><img id="mPrev" alt="" hidden><span id="mPickTxt" data-en="Choose a photo">Choisir une photo</span></label>
+          <textarea class="story pensee" id="mText" aria-label="Quelques lignes" data-en-aria="A few lines" placeholder="Quelques lignes, si tu veux." data-en-ph="A few lines, if you like."></textarea>
+          <div class="row">
+            <button class="glow" id="mSave" type="button" disabled data-en="Keep this morning">Garder ce matin</button>
+            <button class="link" id="mCancel" type="button" data-en="cancel">annuler</button>
+          </div>
+        </section>
         <section class="composer" id="composer" hidden aria-labelledby="compTitle">
           <p class="step-date" id="compDate"></p>
           <h3 id="compTitle" data-en="A new thought">Une nouvelle pensée</h3>
@@ -735,7 +772,15 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
           </div>
         </section>
         <div class="timeline" id="fragments"></div>
+        <div class="m-list" id="matins" hidden></div>
       </div>
+      <article class="reader m-reader" id="mReader" hidden>
+        <button class="link" id="mBack" type="button" data-en="← the mornings">← les matins</button>
+        <img class="m-big" id="mBig" alt="">
+        <div class="r-date" id="mDate"></div>
+        <div id="mBody"></div>
+        <button class="redo" id="mDel" type="button">Effacer ce matin</button>
+      </article>
       <article class="reader" id="reader" hidden>
         <button class="link" id="readerBack" type="button" data-en="← the notebook">← le carnet</button>
         <svg class="r-glyph" id="rGlyph" viewBox="0 0 56 56" aria-hidden="true"></svg>
@@ -1832,6 +1877,8 @@ function enterApp(){
     syncPrefsFromDb();
     reflCol=db.collection('reflexions');
     reflCol.onSnapshot(function(snap){ var m={}; snap.docs.forEach(function(d){ m[d.id]=d.data(); }); dbRefl=m; renderCarnet(); },function(){});
+    matinsCol=db.collection('matins');
+    matinsCol.onSnapshot(function(snap){ var m={}; snap.docs.forEach(function(d){ m[d.id]=d.data(); }); dbMatins=m; renderMatins(); },function(){});
     loadBrouillon();
     db.collection('semaines').onSnapshot(function(snap){ snap.docs.forEach(function(x){ var w=parseInt(String(x.id).replace(/\D/g,""),10)-1, v=x.data()||{}; if(w>=0&&w<8) WEEK_DATA[w]={nom:typeof v.nom==="string"?v.nom:"",phrases:v.phrases&&typeof v.phrases==="object"?v.phrases:{}}; }); lsSet('56n-semaines',JSON.stringify(WEEK_DATA)); renderCarte(); },function(){});
     soirsCol=db.collection('soirs');
@@ -1859,7 +1906,7 @@ function route(){
   if(h==="ciel") ensureSky();
   if(h!=="soir"&&CATCH) soirSwap(null);
   if(h==="soir") enterSoir(true);
-  if(h==="carnet") closeReader();
+  if(h==="carnet"){ closeReader(); closeMReader(); }
   if(h==="pierres") PZ.enter(); else PZ.leave();
   closeSheet();
 }
@@ -3631,6 +3678,7 @@ function svgEl(vb){ var e=document.createElementNS("http://www.w3.org/2000/svg",
 // le carnet vit en dehors des semaines (l’auteur, 22 novembre : « c'est plus comme un journal intime, mais sous forme de pensées ») : les pensées se rangent par mois
 function weekGroupOf(iso){ return {key:"m"+iso.slice(0,7),label:cap(fmtD(dateOf(iso),{month:'long',year:'numeric'})),mode:""}; }
 function renderCarnet(){
+  carnetTabSync();
   var box=$('fragments'); box.innerHTML=""; var list=allRefl();
   if(!list.length){ var em=document.createElement('p'); em.className="c-empty"; em.textContent=L("Le carnet est encore vide. Une première pensée ?","The notebook is still empty. A first thought?"); box.appendChild(em); return; }
   if(openDay===null) openDay=list[0].d;
@@ -3790,6 +3838,137 @@ $('penseeSave').addEventListener('click',function(){
     toast(where==="db"?L("Ta pensée a rejoint le carnet.","Your thought has joined the notebook."):L("Ta pensée a rejoint le carnet, sur cet appareil seulement.","Your thought has joined the notebook, on this device only."));
   }
   if(reflCol){ reflCol.doc(id).set(doc).then(function(){ done("db"); }).catch(function(){ done("local"); }); } else done("local");
+});
+
+// ===== Les matins : une photo et quelques lignes, dans le carnet =====
+// (l’auteur, 29 novembre : un lever de soleil, les étourneaux, les cyprès ; « je voudrais un endroit dans l'app où mettre ça »)
+// Dans Claude, la photo va dans les fichiers de l'app (assets) et le texte dans la base (matins/<id>).
+// Ailleurs (la bêta), tout reste sur l'appareil, dans IndexedDB.
+var carnetTab=lsGet('56n-carnet-tab')==="matins"?"matins":"pensees";
+var dbMatins={},localMatins={},matinsCol=null,mItem=null,mPicked=null,assetsP=null;
+function getAssets(){
+  if(!assetsP) assetsP=(window.claude&&typeof window.claude.use==="function")?window.claude.use('assets').catch(function(){ return null; }):Promise.resolve(null);
+  return assetsP;
+}
+var IDB=(function(){
+  var p=null;
+  function open(){ if(p) return p; p=new Promise(function(res,rej){ try{ var r=indexedDB.open('56n',1); r.onupgradeneeded=function(){ r.result.createObjectStore('matins'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); return p; }
+  function tx(mode,fn){ return open().then(function(d){ return new Promise(function(res,rej){ var t=d.transaction('matins',mode),st=t.objectStore('matins'),out=fn(st); t.oncomplete=function(){ res(out&&out.result); }; t.onerror=function(){ rej(t.error); }; }); }); }
+  return {
+    all:function(){ return open().then(function(d){ return new Promise(function(res){ var o={},t=d.transaction('matins','readonly'),c=t.objectStore('matins').openCursor(); c.onsuccess=function(){ var cu=c.result; if(cu){ o[cu.key]=cu.value; cu.continue(); } else res(o); }; c.onerror=function(){ res(o); }; }); }); },
+    put:function(k,v){ return tx('readwrite',function(st){ return st.put(v,k); }); },
+    del:function(k){ return tx('readwrite',function(st){ return st.delete(k); }); }
+  };
+})();
+IDB.all().then(function(o){ localMatins=o||{}; renderMatins(); }).catch(function(){});
+function validMatin(m){ return !!m&&typeof m.d==="string"&&/^\d{4}-\d\d-\d\d$/.test(m.d)&&typeof m.texte==="string"&&(typeof m.photo==="string"||typeof m.img==="string"); }
+function matinSrc(m){ return m.img||m.url||("/_blob/"+m.photo); }
+function allMatins(){
+  var out=[],seen={};
+  Object.keys(dbMatins).forEach(function(k){ var m=dbMatins[k]; if(validMatin(m)){ seen[k]=1; out.push({id:k,m:m,where:"db"}); } });
+  Object.keys(localMatins).forEach(function(k){ var m=localMatins[k]; if(!seen[k]&&validMatin(m)) out.push({id:k,m:m,where:"local"}); });
+  return out.sort(function(a,b){ return a.m.d<b.m.d?1:a.m.d>b.m.d?-1:((a.m.created||"")<(b.m.created||"")?1:-1); });
+}
+function matinParas(t){ return String(t||"").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean); }
+function carnetTabSync(){
+  var mat=carnetTab==="matins";
+  $('tabPensees').setAttribute('aria-selected',mat?'false':'true'); $('tabMatins').setAttribute('aria-selected',mat?'true':'false');
+  $('carnetSub').textContent=mat?L("La lumière du matin, et quelques lignes.","The morning light, and a few lines."):L("Les pensées qui n’ont pas trouvé de note.","The thoughts that didn’t find a note.");
+  $('fragments').hidden=mat; $('matins').hidden=!mat;
+  $('penseeOpen').hidden=mat||!$('composer').hidden; $('matinOpen').hidden=!mat||!$('mComposer').hidden;
+  if(mat&&!$('composer').hidden) $('composer').hidden=true;
+  if(!mat&&!$('mComposer').hidden) $('mComposer').hidden=true;
+  $('mDel').textContent=L("Effacer ce matin","Erase this morning");
+}
+function setCarnetTab(t){ if(t===carnetTab) return; carnetTab=t; lsSet('56n-carnet-tab',t); closeMReader(); closeReader(); carnetTabSync(); if(t==="matins") renderMatins(); }
+$('tabPensees').addEventListener('click',function(){ setCarnetTab("pensees"); });
+$('tabMatins').addEventListener('click',function(){ setCarnetTab("matins"); });
+$('tabPensees').parentNode.addEventListener('keydown',function(e){ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ var t=carnetTab==="matins"?"pensees":"matins"; setCarnetTab(t); $(t==="matins"?'tabMatins':'tabPensees').focus(); } });
+function moonMeta(iso,el){ var dt=dateOf(iso),ms=svgEl('0 0 40 40'); moonSvg(ms,moonAge(dt)); el.innerHTML=""; el.appendChild(ms); el.appendChild(document.createTextNode(fmtD(dt,{weekday:'long',day:'numeric',month:'long'})+" · "+moonName(moonAge(dt)))); }
+function renderMatins(){
+  var box=$('matins'); if(!box) return; box.innerHTML=""; var list=allMatins();
+  if(!list.length){ var em=document.createElement('p'); em.className="c-empty"; em.textContent=L("Pas encore de matin. Une première lumière ?","No morning yet. A first light?"); box.appendChild(em); return; }
+  list.forEach(function(it,j){
+    var b=document.createElement('button'); b.type="button"; b.className="m-card"; b.style.animationDelay=Math.min(j,6)*.07+"s";
+    var im=document.createElement('img'); im.className="m-ph"; im.alt=""; im.loading="lazy"; im.decoding="async"; im.src=matinSrc(it.m);
+    var meta=document.createElement('div'); meta.className="m-meta"; moonMeta(it.m.d,meta);
+    b.appendChild(im); b.appendChild(meta);
+    var ps=matinParas(it.m.texte); if(ps.length){ var ex=document.createElement('p'); ex.className="m-ex"; ex.textContent=ps[0]; b.appendChild(ex); }
+    b.setAttribute('aria-label',L("Le matin du ","The morning of ")+fmtD(dateOf(it.m.d),{weekday:'long',day:'numeric',month:'long'}));
+    b.addEventListener('click',function(){ openMReader(it); });
+    box.appendChild(b);
+  });
+}
+function openMReader(it){
+  mItem=it; $('mBig').src=matinSrc(it.m); moonMeta(it.m.d,$('mDate'));
+  var body=$('mBody'); body.innerHTML="";
+  matinParas(it.m.texte).forEach(function(t,k){ var p=document.createElement('p'); p.textContent=t; p.className="enter"; p.style.animationDelay=(k*.14)+"s"; body.appendChild(p); });
+  var del=$('mDel'); del.classList.remove('ask'); del.textContent=L("Effacer ce matin","Erase this morning");
+  $('carnetIndex').hidden=true; $('mReader').hidden=false; window.scrollTo(0,0); $('mBack').focus({preventScroll:true});
+}
+function closeMReader(){ if($('mReader').hidden) return; $('mReader').hidden=true; $('carnetIndex').hidden=false; mItem=null; }
+$('mBack').addEventListener('click',function(){ closeMReader(); window.scrollTo(0,0); });
+var mDelTimer=null;
+$('mDel').addEventListener('click',function(){
+  var del=$('mDel'),it=mItem; if(!it) return;
+  if(!del.classList.contains('ask')){ del.classList.add('ask'); del.textContent=L("L’effacer pour de bon ?","Erase it for good?"); clearTimeout(mDelTimer); mDelTimer=setTimeout(function(){ del.classList.remove('ask'); del.textContent=L("Effacer ce matin","Erase this morning"); },5000); return; }
+  clearTimeout(mDelTimer);
+  if(it.where==="db"){ delete dbMatins[it.id]; if(matinsCol) matinsCol.doc(it.id).delete().catch(function(){}); if(it.m.photo) getAssets().then(function(a){ if(a) a.delete(it.m.photo).catch(function(){}); }); }
+  else { delete localMatins[it.id]; IDB.del(it.id).catch(function(){}); }
+  closeMReader(); renderMatins(); window.scrollTo(0,0);
+});
+// la photo est réduite sur l'appareil (1800 px au plus) avant d'être gardée
+function shrinkPhoto(file,max){
+  return new Promise(function(res,rej){
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){ var w0=im.naturalWidth,h0=im.naturalHeight,k=Math.min(1,max/Math.max(w0,h0)),w=Math.round(w0*k),h=Math.round(h0*k),c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(im,0,0,w,h); URL.revokeObjectURL(u); c.toBlob(function(b){ b?res({blob:b,w:w,h:h}):rej(new Error("toBlob")); },'image/jpeg',.86); };
+    im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error("image")); };
+    im.src=u;
+  });
+}
+function blobToData(b){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; r.readAsDataURL(b); }); }
+function mChanged(){ $('mSave').disabled=!mPicked; lsSet('56n-matin-draft',$('mText').value); }
+$('mText').addEventListener('input',mChanged);
+$('mFile').addEventListener('change',function(){
+  var f=this.files&&this.files[0]; if(!f) return;
+  $('mPickTxt').textContent=L("Un instant…","One moment…");
+  shrinkPhoto(f,1800).then(function(r){
+    mPicked=r; var pv=$('mPrev'); if(pv.src&&pv.src.indexOf('blob:')===0) URL.revokeObjectURL(pv.src);
+    pv.src=URL.createObjectURL(r.blob); pv.hidden=false; $('mPick').classList.add('has'); $('mPickTxt').textContent=L("Changer","Change"); mChanged();
+  }).catch(function(){ $('mPickTxt').textContent=L("Cette photo ne s’ouvre pas. Une autre ?","This photo won’t open. Another one?"); });
+});
+function openMComposer(){
+  $('mCompDate').textContent=cap(fmtD(todayMid,{weekday:'long',day:'numeric',month:'long'}))+" · "+moonName(moonAge(todayMid));
+  $('mText').value=lsGet('56n-matin-draft')||""; mPicked=null; $('mPrev').hidden=true; $('mPick').classList.remove('has'); $('mPickTxt').textContent=L("Choisir une photo","Choose a photo"); $('mFile').value="";
+  $('mComposer').hidden=false; $('matinOpen').hidden=true; mChanged();
+  setTimeout(function(){ $('mComposer').scrollIntoView({block:'start',behavior:REDUCED?'auto':'smooth'}); },60);
+}
+function closeMComposer(){ $('mComposer').hidden=true; $('matinOpen').hidden=carnetTab!=="matins"; }
+$('matinOpen').addEventListener('click',openMComposer);
+$('mCancel').addEventListener('click',closeMComposer);
+$('mSave').addEventListener('click',function(){
+  if(!mPicked) return; var btn=$('mSave'); btn.disabled=true; var pick=mPicked;
+  var id="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  var doc={d:isoOf(todayMid),texte:$('mText').value.trim(),w:pick.w,h:pick.h,created:new Date().toISOString(),source:"app"};
+  function done(where){
+    lsDel('56n-matin-draft'); $('mText').value=""; mPicked=null; closeMComposer(); renderMatins();
+    try{ var ac=audio(); glass(76,ac.currentTime+.02,.3); glass(83,ac.currentTime+.2,.22); }catch(e){}
+    toast(where==="db"?L("Ce matin a rejoint le carnet.","This morning has joined the notebook."):L("Ce matin a rejoint le carnet, sur cet appareil seulement.","This morning has joined the notebook, on this device only."));
+  }
+  function local(){
+    shrinkPhoto(pick.blob,1400).then(function(r){ return blobToData(r.blob); }).then(function(data){
+      var d2={}; Object.keys(doc).forEach(function(k){ d2[k]=doc[k]; }); d2.img=data;
+      return IDB.put(id,d2).then(function(){ localMatins[id]=d2; done("local"); });
+    }).catch(function(){ btn.disabled=false; toast(L("Ce matin n’a pas pu être gardé. Réessaie dans un instant.","This morning couldn’t be kept. Try again in a moment.")); });
+  }
+  getAssets().then(function(a){
+    if(!a||!matinsCol){ local(); return; }
+    a.upload(pick.blob).then(function(up){
+      doc.photo=up.id; if(up.url) doc.url=up.url;
+      return matinsCol.doc(id).set(doc).then(function(){ dbMatins[id]=doc; done("db"); });
+    }).catch(local);
+  });
 });
 
 // ===== Boucle et redimensionnement =====
@@ -4764,7 +4943,7 @@ bootLock();
 </script>
 <script>
 (function(){
-  var ICI='0bd59e825f', K='56n-maj', pending=null;
+  var ICI='9bca29c63d', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
