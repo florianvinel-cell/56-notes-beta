@@ -1153,6 +1153,9 @@ function weekLabel(w){ if(w<0) return L("prélude","prelude"); var n=weekName(w)
 
 // ===== Le son : verre, bourdon, réverbération =====
 var MOBILE=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||/Android|iPhone|iPad/i.test(navigator.userAgent);
+// LITE : téléphone, tablette ou petit ordinateur. l’auteur, 30 novembre : « absolument fluide sur téléphone, plutôt que magnifique et qui peine ».
+// Moins de grains (chacun un peu plus lumineux, la lumière totale reste la même) et une image de la carte graphique moins fine (1,5× au lieu de 3×).
+var LITE=MOBILE||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 var AC=null,bus=null,dry=null,rev=null,master=null,volAmb=null,volDrone=null,volAll=null,nightLP=null,nightG=null;
 var VOL=100, volKeep=100; // le volume de toute l'app (musique, notes de verre, mélodie), de 0 à 100 ; volKeep = le dernier volume non nul, celui qu'on garde
 function volGain(v){ var x=v/100; return x*x; } // une courbe qui suit l'oreille : la moitié du curseur sonne vraiment à mi-chemin
@@ -1608,7 +1611,8 @@ function lockLayout(){
   var d=Math.min(2,window.devicePixelRatio||1); LP.W=window.innerWidth; LP.H=window.innerHeight;
   lockCv.width=Math.round(LP.W*d); lockCv.height=Math.round(LP.H*d); lctx.setTransform(d,0,0,d,0,0);
   var n=Math.round((MOBILE?320:560)*PART*(REDUCED?.5:1)),M=Math.max(LP.W,LP.H)*.62; LP.parts=[];
-  for(var i=0;i<n;i++){ var u=Math.pow(Math.random(),.7); LP.parts.push({r:40+u*M,a:Math.random()*6.283,sp:.4+Math.random()*.9,s:.6+Math.random()*1.3,ph:Math.random()*6.283,ox:0,oy:0,vx:0,vy:0,h:Math.random()}); }
+  for(var i=0;i<n;i++){ var u=Math.pow(Math.random(),.7); LP.parts.push({r:40+u*M,a:Math.random()*6.283,sp:.4+Math.random()*.9,s:.6+Math.random()*1.3,ph:Math.random()*6.283,ox:0,oy:0,vx:0,vy:0,h:Math.random(),
+    qy:.92*(.62+.38*Math.sqrt(Math.random())),tl:(Math.random()-.5)*.7,wa:.05+Math.random()*.11,ww:.08+Math.random()*.22,wp:Math.random()*6.283,jx:Math.random()-.5,jy:Math.random()-.5}); } // chaque grain sur sa propre orbite, comme sur la carte graphique
   LP.halos=[]; for(var k=0;k<7;k++) for(var j=0;j<11;j++) LP.halos.push({k:k,a:Math.random()*6.283,r:9+Math.random()*12,sp:(Math.random()<.5?-1:1)*(.6+Math.random()),s:.5+Math.random()});
 }
 function lockGeom(){ var r=lockRing.getBoundingClientRect(); return {cx:r.left+r.width/2,cy:r.top+r.height/2,R:r.width*.4,pts:LK_POS.map(function(p){ return [r.left+p[0]/100*r.width,r.top+p[1]/100*r.height]; })}; }
@@ -1625,17 +1629,32 @@ window.addEventListener('pointerleave',function(){ LP.ptr=null; });
 // par-dessus, nets. Ce contexte graphique ne vit que pendant l'écran de la mélodie : il est rendu dès que l'app s'ouvre.
 var LOCKGL=(function(){
   var cv=null,gl=null,ok=false,failed=false,P={},tf,emptyVao,bufs=[],vaos=[],cur=0,N=0,trails=[null,null],ti=0,VWl=0,VHl=0,dpr=1,T0l=performance.now(),shown=false;
+  // Chaque grain a sa propre orbite (l’auteur, 1er décembre : « que les particules commencent moins sur un plan », sans quoi, tant qu'on ne touche
+  // aucune note, elles s'alignent en anneaux et en lignes trop géométriques). Avant : un cercle parfait, tous dans le même plan, et un hasard
+  // tiré de sin() qui, pour des dizaines de milliers de grains, retombait sur les mêmes valeurs. Maintenant : un vrai hasard (sur des entiers),
+  // une ellipse un peu inclinée et aplatie à sa manière (comme vue de biais, dans l'espace), et un souffle lent qui fait varier son rayon.
+  var ORB=`uint hsh(uint x){ x^=x>>16; x*=0x7feb352du; x^=x>>15; x*=0x846ca68bu; x^=x>>16; return x; }
+float hu(uint i,uint k){ return float(hsh(i*9u+k))*(1./4294967295.); }
+struct Orb{ float u,sp,ph,hh,s,qy,tl,wa,ww,wp,jx,jy; };
+Orb orb(uint i){ Orb q; q.u=pow(hu(i,0u),.7); q.sp=.4+hu(i,1u)*.9; q.ph=hu(i,2u)*6.283; q.hh=hu(i,3u); q.s=.6+hu(i,4u)*1.3;
+  q.qy=.92*(.62+.38*sqrt(hu(i,5u))); q.tl=(hu(i,6u)-.5)*.7; q.wa=.05+hu(i,7u)*.11; q.ww=.08+hu(i,8u)*.22; q.wp=hu(i,9u)*6.283;
+  q.jx=hu(i,10u)-.5; q.jy=hu(i,11u)-.5; return q; }
+vec2 orbPos(Orb q,float a,float r,float t){
+  float rr=r*(1.+q.wa*sin(t*q.ww+q.wp));
+  vec2 e=vec2(cos(a)*rr,sin(a)*rr*q.qy), c=vec2(cos(q.tl),sin(q.tl));
+  return vec2(e.x*c.x-e.y*c.y,e.x*c.y+e.y*c.x)+vec2(q.jx,q.jy)*(6.+r*.07); }`;
   var UPD=`#version 300 es
 precision highp float;
 layout(location=0) in vec4 a_s; layout(location=1) in float a_a;
-uniform float u_f,u_spin,u_gather,u_red,u_M,u_sh,u_t,u_kr,u_pr; uniform vec2 u_c; uniform vec4 u_kick; uniform vec3 u_ptr; uniform vec2 u_scal;
+uniform float u_f,u_spin,u_gather,u_red,u_M,u_sh,u_t,u_tw,u_kr,u_pr; uniform vec2 u_c; uniform vec4 u_kick; uniform vec3 u_ptr; uniform vec2 u_scal;
 out vec4 o_s; out float o_a;
 float h1(float n){ return fract(sin(n)*43758.5453); }
+${ORB}
 void main(){
-  float id=float(gl_VertexID), u=pow(h1(id*.731+.13),.7), r=14.+u*u_M, sp=.4+h1(id*.377)*.9, f=u_f;
+  float id=float(gl_VertexID), f=u_f; Orb q=orb(uint(gl_VertexID)); float r=14.+q.u*u_M, sp=q.sp;
   float a=a_a+.0016*sp*(1.+u_gather*1.6+u_spin)*u_red*(60./(r*.02+60.))*2.*f;
   vec2 o=a_s.xy, v=a_s.zw;
-  vec2 x=u_c+vec2(cos(a)*r*u_scal.x,sin(a)*r*u_scal.x*.92);
+  vec2 x=u_c+orbPos(q,a,r,u_tw)*u_scal.x;
   if(u_kick.w>0.){ vec2 d=x+o-u_kick.xy; float d2=dot(d,d); if(d2<u_kr*u_kr&&d2>1.){ float dd=sqrt(d2); v+=d/dd*(1.-dd/u_kr)*3.5*u_kick.w*f; } }
   if(u_ptr.z>0.){ vec2 d=x+o-u_ptr.xy; float d2=dot(d,d); if(d2<u_pr*u_pr&&d2>1.){ float dd=sqrt(d2); v+=d/dd*(1.-dd/u_pr)*.9*f; } }
   if(u_sh>0.) v+=(vec2(h1(id*.91+u_t),h1(id*.53+u_t*1.7))-.5)*2.2*u_sh*f;
@@ -1649,10 +1668,10 @@ precision highp float;
 layout(location=0) in vec4 a_s; layout(location=1) in float a_a;
 uniform vec2 u_size,u_c,u_scal; uniform float u_dpr,u_M,u_t,u_gain,u_big; uniform vec3 u_acc,u_dust;
 out vec3 v_col;
-float h1(float n){ return fract(sin(n)*43758.5453); }
+${ORB}
 void main(){
-  float id=float(gl_VertexID), u=pow(h1(id*.731+.13),.7), r=14.+u*u_M, sp=.4+h1(id*.377)*.9, ph=h1(id*.211)*6.283, hh=h1(id*.619), s=.6+h1(id*.887)*1.3;
-  vec2 x=u_c+vec2(cos(a_a)*r*u_scal.x,sin(a_a)*r*u_scal.x*.92)+a_s.xy;
+  Orb q=orb(uint(gl_VertexID)); float r=14.+q.u*u_M, sp=q.sp, ph=q.ph, hh=q.hh, s=q.s;
+  vec2 x=u_c+orbPos(q,a_a,r,u_t)*u_scal.x+a_s.xy;
   float tw=.55+.45*sin(u_t*1.7*sp+ph), al=(.22+.45*(1.-min(1.,r/u_big)))*tw*u_scal.y*smoothstep(14.,90.,r); // le cœur s'éteint en douceur, sans disque vide au bord net
   float dpx=s*.62*u_dpr, Pz=max(3.2,dpx*1.6);
   gl_PointSize=Pz;
@@ -1704,16 +1723,16 @@ void main(){ vec3 c=texture(u_tex,v_uv).rgb; float m=max(c.r,max(c.g,c.b)), K=.6
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER,null); cur=0;
   }
   function size(){ var w=window.innerWidth,h=window.innerHeight; if(w===VWl&&h===VHl&&trails[0]) return;
-    VWl=w; VHl=h; dpr=Math.min(3,window.devicePixelRatio||1); cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+    VWl=w; VHl=h; dpr=Math.min(LITE?1.5:3,window.devicePixelRatio||1); cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
     drop(trails[0]); drop(trails[1]); trails=[target(cv.width,cv.height),target(cv.width,cv.height)];
     // la densité suit la surface de l'écran (environ 140 000 grains sur un téléphone)
-    var n=Math.round(clamp(140000*w*h/(390*844)*PART,30000,260000)); if(n!==N) seed(n); }
+    var n=Math.round(LITE?clamp(50000*w*h/(390*844)*PART,15000,90000):clamp(140000*w*h/(390*844)*PART,30000,260000)); if(n!==N) seed(n); }
   var lastT=0;
   function frame(now,g){
     size(); var fdt=lastT?clamp((now-lastT)/16.667,.25,3):1; lastT=now;
     var p=P.upd; gl.useProgram(p);
     gl.uniform1f(U(p,'u_f'),fdt); gl.uniform1f(U(p,'u_spin'),g.spin); gl.uniform1f(U(p,'u_gather'),LP.gather); gl.uniform1f(U(p,'u_red'),REDUCED?.2:1);
-    gl.uniform1f(U(p,'u_M'),Math.max(VWl,VHl)*.62); gl.uniform1f(U(p,'u_sh'),g.sh); gl.uniform1f(U(p,'u_t'),(now-T0l)*.001%1000); gl.uniform1f(U(p,'u_kr'),KICK_R); gl.uniform1f(U(p,'u_pr'),MOBILE?70:45);
+    gl.uniform1f(U(p,'u_M'),Math.max(VWl,VHl)*.62); gl.uniform1f(U(p,'u_sh'),g.sh); gl.uniform1f(U(p,'u_t'),(now-T0l)*.001%1000); gl.uniform1f(U(p,'u_tw'),(now-T0l)*.001); gl.uniform1f(U(p,'u_kr'),KICK_R); gl.uniform1f(U(p,'u_pr'),MOBILE?70:45);
     gl.uniform2f(U(p,'u_c'),g.cx,g.cy); gl.uniform4f(U(p,'u_kick'),g.kx,g.ky,0,g.kw); gl.uniform3f(U(p,'u_ptr'),LP.ptr?LP.ptr.x:0,LP.ptr?LP.ptr.y:0,LP.ptr?1:0); gl.uniform2f(U(p,'u_scal'),g.sc,g.al);
     gl.bindVertexArray(vaos[cur]); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,tf); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,bufs[1-cur]);
     gl.enable(gl.RASTERIZER_DISCARD); gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS,0,N); gl.endTransformFeedback(); gl.disable(gl.RASTERIZER_DISCARD);
@@ -1759,7 +1778,8 @@ function frameLock(now){
     var q=LP.parts[i],sc=1-.38*LP.gather,al=1;
     if(op>=0){ sc=op<.35?(1-.38*LP.gather)*(1-op/.35*.85):.15+(op-.35)*4.2; al=op<.35?1:Math.max(0,1-(op-.35)/.65); }
     q.a+=.0016*q.sp*(1+LP.gather*1.6+(op>=0&&op<.35?6:0))*(REDUCED?.2:1)*(60/(q.r*.02+60))*2;
-    var x=g.cx+Math.cos(q.a)*q.r*sc,y=g.cy+Math.sin(q.a)*q.r*sc*.92;
+    var rr=q.r*(1+q.wa*Math.sin(t*q.ww+q.wp)),ex=Math.cos(q.a)*rr,ey=Math.sin(q.a)*rr*q.qy,ct=Math.cos(q.tl),st=Math.sin(q.tl),jj=6+q.r*.07;
+    var x=g.cx+(ex*ct-ey*st+q.jx*jj)*sc,y=g.cy+(ex*st+ey*ct+q.jy*jj)*sc;
     if(kk){ var dx=x+q.ox-kk.x,dy=y+q.oy-kk.y,d2=dx*dx+dy*dy; if(d2<KICK_R*KICK_R&&d2>1){ var dd=Math.sqrt(d2),f=(1-dd/KICK_R)*3.5*(1-(now-kk.t)/500); q.vx+=dx/dd*f; q.vy+=dy/dd*f; } }
     if(LP.ptr){ var px=x+q.ox-LP.ptr.x,py=y+q.oy-LP.ptr.y,p2=px*px+py*py; if(p2<PRr*PRr&&p2>1){ var pd=Math.sqrt(p2),pf=(1-pd/PRr)*.9; q.vx+=px/pd*pf; q.vy+=py/pd*pf; } }
     if(sh){ q.vx+=(Math.random()-.5)*2.2*sh; q.vy+=(Math.random()-.5)*2.2*sh; }
@@ -1971,7 +1991,7 @@ function layoutDust(){
   dustCv.width=Math.round(DW*dpr); dustCv.height=Math.round(DH*dpr); dctx.setTransform(dpr,0,0,dpr,0,0);
   PH=Math.max(DH,document.documentElement.scrollHeight);
   // plus de particules vivantes depuis que la voie lactée est partie : une fois et demie sur ordinateur, un peu moins sur téléphone
-  var n=Math.round(clamp(DW*PH/260,800,3200)*(REDUCED?.6:1)*(MOBILE?.65*1.35:1.5)*PART); particles=[];
+  var n=Math.round(clamp(DW*PH/260,800,3200)*(REDUCED?.6:1)*(LITE?.6:1.5)*PART); particles=[];
   for(var k=0;k<n;k++) particles.push({x:Math.random()*DW,y:Math.random()*PH,z:0,vx:0,vy:0,vz:0,cs:null,s:.5+Math.random()*1.2,seed:Math.random()*100,tw:.5+Math.random()*1.5,warm:0,col:ACCV});
   dctx.clearRect(0,0,DW,DH); lastSy=-1;
 }
@@ -2067,7 +2087,7 @@ void main(){ vec3 c=texture(u_tex,v_uv).rgb; float m=max(c.r,max(c.g,c.b)), K=.6
   // sur les notes. Les anneaux vivent donc dans un canevas qui défile avec elles, comme le calque 2D des anneaux depuis la V41.
   function layer(kind){
     var DUST=kind==="dust",cv=null,gl=null,P={},tf,emptyVao,grid=null,gridKey="",gx0=0,gy0=0,bufs=[],vaos=[],cur=0,N=0,NFULL=1,partK=-1,
-        trails=[null,null],ti=0,LW=0,LH=0,dpr=1,lastSx=null,lastSy=null,iv=[],lastF=0,
+        trails=[null,null],ti=0,LW=0,LH=0,dpr=1,LK=1,lastSx=null,lastSy=null,iv=[],lastF=0,
         s3=new Float32Array(MAXS*3),a3=new Float32Array(MAXS*3),c3=new Float32Array((MAXS+NB)*3);
     function shd(type,src){ var x=gl.createShader(type); gl.shaderSource(x,src); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
     function prog(vs,fs,tfv){ var p=gl.createProgram(); gl.attachShader(p,shd(gl.VERTEX_SHADER,vs)); gl.attachShader(p,shd(gl.FRAGMENT_SHADER,fs)); if(tfv) gl.transformFeedbackVaryings(p,tfv,gl.INTERLEAVED_ATTRIBS); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); p.__k={}; return p; }
@@ -2096,7 +2116,9 @@ void main(){ vec3 c=texture(u_tex,v_uv).rgb; float m=max(c.r,max(c.g,c.b)), K=.6
       return true;
     }
     // poussière : moins de grains, un peu plus vifs (elle passe partout, même au-dessus du ciel) ; anneaux : la densité du rendu A
-    function want(){ return DUST?Math.round(clamp(200000*LW*LH/(390*844)*PART,40000,260000)):Math.round(clamp(400000*LW*LH/(390*844)*PART,40000,420000)); }
+    function want(){ var a=LW*LH/(390*844)*PART,full=DUST?clamp(200000*a,40000,260000):clamp(400000*a,40000,420000);
+      if(!LITE){ LK=1; return Math.round(full); }
+      var lite=DUST?clamp(60000*a,15000,90000):clamp(120000*a,20000,150000); LK=full/lite; return Math.round(lite); }
     function seed(n){
       bufs.forEach(function(b){ gl.deleteBuffer(b); }); vaos.forEach(function(v){ gl.deleteVertexArray(v); }); bufs=[]; vaos=[]; N=n;
       var d=new Float32Array(n*9),m=DUST?40:20; for(var i=0;i<n;i++){ d[i*9]=-m+Math.random()*(LW+2*m); d[i*9+1]=-m+Math.random()*(LH+2*m); d[i*9+7]=-1; }
@@ -2107,7 +2129,7 @@ void main(){ vec3 c=texture(u_tex,v_uv).rgb; float m=max(c.r,max(c.g,c.b)), K=.6
     }
     function size(){
       var w=DUST?window.innerWidth:W,h=DUST?window.innerHeight:H; if(w===LW&&h===LH&&trails[0]) return;
-      var grow=!trails[0]||w*h>LW*LH*1.3; LW=w; LH=h; dpr=Math.min(DUST?2:3,window.devicePixelRatio||1);
+      var grow=!trails[0]||w*h>LW*LH*1.3; LW=w; LH=h; dpr=Math.min(LITE?(DUST?1.25:1.5):(DUST?2:3),window.devicePixelRatio||1);
       cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); if(!DUST){ cv.style.width=w+'px'; cv.style.height=h+'px'; }
       drop(trails[0]); drop(trails[1]); trails=[target(cv.width,cv.height),target(cv.width,cv.height)];
       if(grow&&N) seed(want());
@@ -2127,9 +2149,9 @@ void main(){ vec3 c=texture(u_tex,v_uv).rgb; float m=max(c.r,max(c.g,c.b)), K=.6
     function quad(){ gl.bindVertexArray(emptyVao); gl.drawArrays(gl.TRIANGLES,0,3); }
     function frame(now,fdt,sx,sy,o,t){
       size(); if(partK!==PART||!N){ partK=PART; seed(want()); }
-      // la cadence décide du nombre : si l'appareil peine vraiment, on allège (sans tout relancer, et sans perdre de lumière)
+      // la cadence décide du nombre : dès que l'appareil passe durablement sous 55 images/s (médiane d'une seconde : un à-coup isolé ne compte pas), on allège, jusqu'à un grain sur cinq (sans tout relancer, et sans perdre de lumière)
       if(lastF){ var di=now-lastF; if(di<100) iv.push(di); } lastF=now;
-      if(iv.length>=150){ var srt=iv.slice().sort(function(a,b){ return a-b; }),med=srt[srt.length>>1]; iv=[]; if(med>23&&N>NFULL*.3) N=Math.max(Math.round(NFULL*.3),Math.round(N*.65)); }
+      if(iv.length>=60){ var srt=iv.slice().sort(function(a,b){ return a-b; }),med=srt[srt.length>>1]; iv=[]; if(med>18&&N>NFULL*.2) N=Math.max(Math.round(NFULL*.2),Math.round(N*.7)); }
       var ns=0,i;
       if(!DUST){ buildGrid(o); ns=Math.min(LIVED.length,MAXS); }
       for(i=0;i<MAXS;i++){ var dd=i<ns?LIVED[i]:null; s3[i*3]=dd?dd.px:-1e5; s3[i*3+1]=dd?dd.py:-1e5; s3[i*3+2]=0; a3[i*3]=dd?dd.ax[0]:0; a3[i*3+1]=dd?dd.ax[1]:0; a3[i*3+2]=dd?dd.ax[2]:1;
@@ -2154,7 +2176,7 @@ void main(){ vec3 c=texture(u_tex,v_uv).rgb; float m=max(c.r,max(c.g,c.b)), K=.6
       gl.uniform2f(U(p,'u_sh'),Math.round(dsx*dpr)/cv.width,-Math.round(dsy*dpr)/cv.height); gl.uniform1f(U(p,'u_keep'),Math.pow(.76,fdt)); quad();
       // la lumière déposée suit le temps écoulé, comme l'effacement des sillages : même éclat à 60 et à 120 images/s (sinon tout clignotait sur iPhone) ;
       // allégé, le calque garde sa lumière : moins de grains, chacun un peu plus vif
-      var dep=(1-Math.pow(.76,fdt))/.24*NFULL/N;
+      var dep=(1-Math.pow(.76,fdt))/.24*NFULL/N*LK;
       p=P.draw; gl.useProgram(p); gl.uniform2f(U(p,'u_size'),LW,LH); gl.uniform2f(U(p,'u_off'),ox,oy); gl.uniform1f(U(p,'u_dpr'),dpr); gl.uniform1f(U(p,'u_t'),t);
       // grains libres : seulement dans la poussière (dans le ciel, un grain ne s'allume que lorsqu'une note le tient)
       gl.uniform1f(U(p,'u_dg'),(DUST?.32:.16)*dep); gl.uniform1f(U(p,'u_free'),DUST?1:0); gl.uniform1f(U(p,'u_wg'),.006*dep); gl.uniform1f(U(p,'u_grain'),.62); gl.uniform1f(U(p,'u_minP'),3.2); gl.uniform1i(U(p,'u_ns'),ns); // sous 3 px d'écran, un grain clignotait en bougeant
@@ -4984,7 +5006,7 @@ bootLock();
 </script>
 <script>
 (function(){
-  var ICI='cf4765a3c0', K='56n-maj', pending=null;
+  var ICI='bacd24def1', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
