@@ -377,6 +377,23 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
 .redo{background:none;border:0;padding:.4rem .6rem;margin-top:.4rem;font:inherit;font-size:.85rem;color:var(--muted);text-decoration:underline;text-decoration-color:rgba(168,159,146,.35);text-underline-offset:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .redo:hover,.redo:focus-visible{color:var(--text)}
 .redo.ask{color:var(--gold);text-decoration-color:rgba(var(--acc),.5)}
+.lock.acct-on .lock-ring,.lock.acct-on .lock-dots,.lock.acct-on .lock-erase,.lock.acct-on .lock-free,.lock.acct-on .lock-back{display:none!important}
+.acct{display:grid;gap:.75rem;width:min(21rem,86vw);text-align:left;margin-top:.4rem}
+.acct[hidden],.acct-f[hidden],.acct [hidden]{display:none!important}
+.acct-f{display:grid;gap:.3rem}
+.acct-l{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.acct-f input{width:100%;box-sizing:border-box;background:rgba(10,8,10,.6);border:1px solid var(--hair);border-radius:12px;padding:.75rem .9rem;color:var(--text);font:inherit;font-size:1rem}
+.acct-f input:focus{outline:none;border-color:rgba(var(--acc),.6);box-shadow:0 0 0 3px rgba(var(--acc),.12)}
+.acct-msg{margin:0;min-height:1.4em;font-size:.92rem;color:var(--muted);text-wrap:balance}
+.acct-msg.bad{color:#e08a7a}
+.acct-go{justify-self:stretch}
+.acct-links{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.acct-links .link,.acct-local{padding-left:0;padding-right:0}
+.acct-local{justify-self:center;margin-top:.3rem}
+html.c56-compte .keep-k,html.c56-compte .keep-txt,html.c56-compte .keep-row,html.c56-compte #keepNote,html.c56-compte #keepLoad0,html.c56-compte #keepHint{display:none!important}
+.acct-who{margin:.4rem 0 0;font-size:.82rem;color:var(--muted)}
+.acct-who .link{font-size:.82rem}
+.lock.opening .acct-who{opacity:0}
 .beta-tag{font-family:var(--f-mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border:1px solid var(--hair);border-radius:999px;padding:.25rem .6rem;margin-right:.2rem}
 .lock-install{position:absolute;z-index:2;top:calc(16px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));margin:0;padding:.4rem .85rem;transition:opacity .5s ease}
 .lock.opening .lock-install{opacity:0}
@@ -927,7 +944,7 @@ html.typing .dock{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
     <p class="prefs-k" data-en="Particles">Les particules</p>
     <div class="range"><span data-en="Few">Peu</span><input type="range" id="partRange" min="0.15" max="1.6" step="0.05" value="1" aria-label="Quantité de particules" data-en-aria="Amount of particles"><span data-en="Many">Beaucoup</span></div>
     <p class="prefs-note" id="prefsNote"></p>
-    <p class="prefs-k" data-en="Your sky, kept safe">Ton ciel, en lieu sûr</p>
+    <p class="prefs-k keep-k" data-en="Your sky, kept safe">Ton ciel, en lieu sûr</p>
     <p class="prefs-note keep-txt" data-en="Everything stays on this device. Keep a copy now and then: it lets you find your sky again on another device, or if your browser forgets it.">Tout reste sur cet appareil. Garde une copie de temps en temps : elle te permettra de retrouver ton ciel sur un autre appareil, ou si le navigateur l’oublie.</p>
     <div class="keep-row"><button class="ghost" id="keepSave" type="button" data-en="Keep a copy">Garder une copie</button><button class="ghost" id="keepLoad" type="button" data-en="Find my sky again">Retrouver mon ciel</button></div>
     <p class="prefs-note" id="keepNote" aria-live="polite"></p>
@@ -1867,8 +1884,226 @@ function lockOpen(seq){
   // et pas pendant l'entrée du 56 : la musique attend que la constellation soit devenue le texte, pour que rien ne la fasse trembler
   setTimeout(function(){ afterIntro(function(){ if(!soundChosen&&!drone) setSound(true); }); },ring);
 }
+var SUPA={"url": "https://vuucedlgybbckcafsfmn.supabase.co", "key": "sb_publishable_QaB7TSpCL2sbVQD3oDwdkA_ba7tDIiK"};
+// ===== Le compte (bêta) : chacun son ciel, sur tous ses appareils =====
+// l’auteur, 1er décembre 2026 : « je veux absolument que si je partage cette app, tout le monde puisse l'utiliser comme je le fais ».
+// Un serveur Supabase garde les fiches de chaque personne, derrière un e-mail et un mot de passe.
+// Ce pont imite exactement la petite base des artefacts claude.ai (doc().get/set/update/delete, collection().onSnapshot) :
+// le reste de l'app ne sait pas qu'il parle à un serveur.
+// - Tout est aussi gardé sur l'appareil : l'app s'ouvre et s'écrit sans réseau, et envoie ce qui attend dès que le réseau revient.
+// - Les autres appareils voient les changements quand l'app revient au premier plan, et toutes les 45 secondes.
+// - Sans serveur réglé (SUPA vide), rien ne change : la bêta garde tout sur l'appareil, comme avant.
+var COMPTE=(function(){
+  if(typeof SUPA==='undefined'||!SUPA||!SUPA.url||!SUPA.key) return null;
+  var BASE=String(SUPA.url).replace(/\/+$/,''), KEY=SUPA.key, SK='c56-session', MODE='c56-mode';
+  var sess=null, dead=false, cache={}, out=[], loaded={}, subs={}, CK='', OK='', flushing=false, wait=0, waitT=null;
+  function jget(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+  function jset(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function clone(v){ return v==null?v:JSON.parse(JSON.stringify(v)); }
+  function back(){ return location.origin+location.pathname; }
+  function enc(v){ return encodeURIComponent(v); }
+
+  // ---- le réseau ----
+  function req(method,path,body,auth,extra){
+    var h={'apikey':KEY,'Content-Type':'application/json'}; if(auth&&sess) h.Authorization='Bearer '+sess.at;
+    if(extra) for(var k in extra) h[k]=extra[k];
+    return fetch(BASE+path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)}).then(function(r){
+      return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){}
+        if(!r.ok){ var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status)); er.status=r.status; er.code=j&&(j.error_code||j.code||j.error); throw er; }
+        return j; }); }); }
+  function keep(d,user){
+    var u=user||d.user||{};
+    sess={at:d.access_token,rt:d.refresh_token,exp:Date.now()+((+d.expires_in||3600)-60)*1000,uid:u.id||(sess&&sess.uid),email:u.email||(sess&&sess.email)};
+    dead=false; jset(SK,sess); }
+  var refreshing=null;
+  function refresh(){
+    if(!sess||!sess.rt) return Promise.reject(Object.assign(new Error('session'),{status:401}));
+    if(!refreshing) refreshing=req('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:sess.rt}).then(function(d){ refreshing=null; keep(d); return sess; },
+      function(e){ refreshing=null; if(e.status===400||e.status===401) dead=true; throw e; });
+    return refreshing; }
+  function authed(method,path,body,extra){
+    var go=function(){ return req(method,path,body,true,extra); };
+    return (sess&&Date.now()<sess.exp?Promise.resolve():refresh()).then(go).catch(function(e){
+      if(e.status===401&&!dead) return refresh().then(go); throw e; }); }
+
+  // ---- la base, sur l'appareil puis sur le serveur ----
+  // avec un compte, la copie de secours de la version sans compte n'a plus de sens : elle est cachée (html.c56-compte)
+  function boot(){ document.documentElement.classList.add('c56-compte'); CK='c56-c-'+sess.uid; OK='c56-o-'+sess.uid; cache=jget(CK)||{}; out=jget(OK)||[]; }
+  function save(){ jset(CK,cache); jset(OK,out); }
+  function snapOf(coll){ var m=cache[coll]||{}, ids=Object.keys(m);
+    return {size:ids.length,empty:!ids.length,docs:ids.map(function(id){ return {id:id,exists:true,data:function(){ return clone(m[id]); }}; })}; }
+  function notify(coll){ (subs[coll]||[]).slice().forEach(function(cb){ try{ cb(snapOf(coll)); }catch(e){ console.error(e); } }); }
+  function pull(coll){
+    return authed('GET','/rest/v1/docs?select=id,data&coll=eq.'+enc(coll)).then(function(rows){
+      var m={}; (rows||[]).forEach(function(r){ m[r.id]=r.data; });
+      out.forEach(function(o){ if(o.c!==coll) return; if(o.op==='set') m[o.i]=o.d; else delete m[o.i]; }); // ce qui n'est pas encore parti reste devant
+      var changed=JSON.stringify(m)!==JSON.stringify(cache[coll]||{}); cache[coll]=m; loaded[coll]=true; save(); if(changed) notify(coll); }); }
+  function later(){ clearTimeout(waitT); wait=Math.min(60000,wait?wait*2:4000); waitT=setTimeout(flush,wait); }
+  function flush(){
+    if(!out.length||flushing||!sess||dead) return; flushing=true; var o=out[0];
+    var p=o.op==='set'
+      ?authed('POST','/rest/v1/docs?on_conflict=user_id,coll,id',{user_id:sess.uid,coll:o.c,id:o.i,data:o.d},{'Prefer':'resolution=merge-duplicates,return=minimal'})
+      :authed('DELETE','/rest/v1/docs?coll=eq.'+enc(o.c)+'&id=eq.'+enc(o.i),null,{'Prefer':'return=minimal'});
+    p.then(function(){ if(out[0]===o) out.shift(); save(); flushing=false; wait=0; flush(); },
+      function(e){ flushing=false;
+        // une fiche refusée pour de bon (trop grosse, mal formée) ne doit pas bloquer celles qui suivent
+        if(e.status>=400&&e.status<500&&[401,403,408,429].indexOf(e.status)<0){ console.warn('56 notes : fiche refusée par le serveur',o.c,o.i,e.message); if(out[0]===o) out.shift(); save(); flush(); }
+        else later(); }); }
+  function write(coll,id,op,data){
+    var m=cache[coll]=cache[coll]||{};
+    if(op==='set') m[id]=clone(data); else delete m[id];
+    out=out.filter(function(o){ return !(o.c===coll&&o.i===id); }); out.push(op==='set'?{op:'set',c:coll,i:id,d:clone(data)}:{op:'del',c:coll,i:id});
+    save(); Promise.resolve().then(function(){ notify(coll); }); flush();
+    if(coll==='soirs') voyage();
+    return Promise.resolve(); }
+  function docRef(coll,id){
+    function have(){ var m=cache[coll]||{}; return {id:id,exists:Object.prototype.hasOwnProperty.call(m,id),data:function(){ return clone(m[id]); }}; }
+    return {id:id,
+      get:function(){ return loaded[coll]?Promise.resolve(have()):pull(coll).then(have,have); },
+      set:function(d){ return write(coll,id,'set',d); },
+      update:function(d){ var n=clone((cache[coll]||{})[id])||{}; for(var k in d) n[k]=d[k]; return write(coll,id,'set',n); },
+      delete:function(){ return write(coll,id,'del'); } }; }
+  function colRef(coll){
+    return {doc:function(id){ return docRef(coll,id); },
+      onSnapshot:function(cb){
+        (subs[coll]=subs[coll]||[]).push(cb);
+        var first=true; function emit(){ if(first){ first=false; cb(snapOf(coll)); } }
+        if(cache[coll]) Promise.resolve().then(emit); // ce que l'appareil a gardé, tout de suite (même sans réseau)
+        pull(coll).then(emit,emit);
+        return function(){ subs[coll]=(subs[coll]||[]).filter(function(x){ return x!==cb; }); }; } }; }
+  var DB={doc:function(path){ var p=String(path).split('/'); return docRef(p[0],p.slice(1).join('_')); }, collection:function(c){ return colRef(c); }};
+  function resync(){ if(!sess||dead) return; flush(); Object.keys(subs).forEach(function(c){ pull(c).catch(function(){}); }); }
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') resync(); });
+  window.addEventListener('online',resync);
+  setInterval(function(){ if(document.visibilityState==='visible') resync(); },45000);
+
+  // le voyage (le lundi du premier soir, le prélude) est le même sur tous les appareils
+  function voyage(){
+    var d=lsGet('56n-debut'), pr=lsGet('56n-prelude')||''; if(!d) return;
+    var cur=(cache.preferences||{}).voyage;
+    if(!cur||cur.debut!==d||(cur.prelude||'')!==pr) write('preferences','voyage','set',{debut:d,prelude:pr}); }
+  function voyageIn(){
+    return pull('preferences').then(function(){
+      var v=(cache.preferences||{}).voyage;
+      if(v&&v.debut&&v.debut!==lsGet('56n-debut')){ lsSet('56n-debut',v.debut); if(v.prelude) lsSet('56n-prelude',v.prelude); else lsDel('56n-prelude');
+        if(lsGet('56n-debut')===v.debut){ location.reload(); return new Promise(function(){}); } } // (la date du voyage se lit au chargement : on recharge une fois)
+      voyage(); },function(){}); }
+
+  // ---- l'écran du compte, dans l'écran de la mélodie ----
+  var form=null, mode='signup', resolveStart=null, recovery=false, fromLink=false, hashMsg='';
+  function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+  function hasLocalSky(){ return !!lsGet('56n-lock'); }
+  function build(){
+    form=el('form','acct'); form.id='acct'; form.noValidate=true;
+    form.innerHTML='<label class="acct-f"><span class="acct-l"></span><input id="acctMail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></label>'
+      +'<label class="acct-f" id="acctPwRow"><span class="acct-l"></span><input id="acctPw" type="password" minlength="8" required></label>'
+      +'<p class="acct-msg" id="acctMsg" role="status" aria-live="polite"></p>'
+      +'<button class="glow acct-go" id="acctGo" type="submit"></button>'
+      +'<div class="acct-links"><button class="link" id="acctSwap" type="button"></button><button class="link" id="acctForgot" type="button"></button></div>'
+      +'<button class="link acct-local" id="acctLocal" type="button"></button>';
+    lockRing.parentNode.insertBefore(form,lockRing);
+    form.addEventListener('submit',function(e){ e.preventDefault(); go(); });
+    $('acctSwap').addEventListener('click',function(){ setMode(mode==='signup'?'signin':'signup'); });
+    $('acctForgot').addEventListener('click',function(){ setMode(mode==='forgot'?'signin':'forgot'); });
+    $('acctLocal').addEventListener('click',function(){ jset(MODE,'local'); hide(); who(); var r=resolveStart; resolveStart=null; if(r) r(null); });
+    var last=jget('c56-dernier'); if(last) $('acctMail').value=last; // l'adresse de la dernière connexion (jamais le mot de passe)
+  }
+  function msg(t,bad){ var m=$('acctMsg'); m.textContent=t||''; m.classList.toggle('bad',!!bad); }
+  function setMode(m){
+    mode=m; msg('');
+    var mail=form.querySelector('.acct-f:first-child'), pwRow=$('acctPwRow'), pw=$('acctPw');
+    var lab=form.querySelectorAll('.acct-l'); lab[0].textContent=L('Ton e-mail','Your e-mail'); lab[1].textContent=m==='newpw'?L('Ton nouveau mot de passe','Your new password'):L('Ton mot de passe','Your password');
+    mail.hidden=m==='newpw'||m==='check'; pwRow.hidden=m==='forgot'||m==='check';
+    pw.autocomplete=m==='signin'?'current-password':'new-password';
+    $('acctGo').hidden=m==='check';
+    $('acctGo').textContent=m==='signup'?L('Créer mon compte','Create my account'):m==='signin'?L('Me connecter','Sign in'):m==='forgot'?L('Recevoir un lien','Send me a link'):L('Garder ce mot de passe','Keep this password');
+    $('acctSwap').hidden=m==='newpw'; $('acctForgot').hidden=m!=='signin'&&m!=='forgot';
+    $('acctSwap').textContent=m==='signup'?L('J’ai déjà un compte','I already have an account'):m==='check'?L('J’ai confirmé : me connecter','I confirmed: sign in'):L('Créer un compte','Create an account');
+    $('acctForgot').textContent=m==='forgot'?L('Retour','Back'):L('Mot de passe oublié ?','Forgot your password?');
+    $('acctLocal').hidden=m==='newpw';
+    $('acctLocal').textContent=hasLocalSky()?L('Continuer sur cet appareil, comme avant','Carry on on this device, as before'):L('Essayer sans compte, sur cet appareil','Try without an account, on this device');
+    var T={signup:[L('Bienvenue','Welcome'),L('Crée ton compte pour retrouver ton ciel sur tous tes appareils.','Create your account to find your sky on all your devices.')],
+      signin:[L('Bon retour','Welcome back'),L('Connecte-toi pour retrouver ton ciel.','Sign in to find your sky again.')],
+      forgot:[L('Mot de passe oublié','Forgotten password'),L('Donne ton e-mail : un lien t’attendra dans ta boîte pour en choisir un nouveau.','Give your e-mail: a link will be waiting in your inbox to choose a new one.')],
+      newpw:[L('Un nouveau mot de passe','A new password'),L('Au moins 8 caractères.','At least 8 characters.')],
+      check:[L('Regarde tes e-mails','Check your e-mail'),L('Touche le lien que tu viens de recevoir pour confirmer ton adresse, puis reviens ici.','Tap the link you just received to confirm your address, then come back here.')]}[m];
+    lockSay(T[0],T[1]);
+    if(m==='signup'&&hasLocalSky()) lockSub.textContent=L('Ton ciel est gardé sur cet appareil. Tu peux continuer comme avant, ou créer un compte pour le retrouver partout (il commencera vide pour l’instant).','Your sky is kept on this device. Carry on as before, or create an account to find it everywhere (it will start empty for now).');
+    if(hashMsg){ msg(hashMsg,true); hashMsg=''; }
+  }
+  function show(m){ if(!form) build(); form.hidden=false; lockEl.classList.add('acct-on'); setMode(m); setTimeout(function(){ var f=form.querySelector('.acct-f:not([hidden]) input'); if(f&&!MOBILE) f.focus(); },300); }
+  function hide(){ if(form) form.hidden=true; lockEl.classList.remove('acct-on'); }
+  function why(e){
+    var c=String(e&&e.code||''), t=String(e&&e.message||'');
+    if(!e||!e.status) return L('Pas de réseau. Réessaie quand tu es connecté, ou continue sur cet appareil.','No network. Try again once you are online, or carry on on this device.');
+    if(/invalid_credentials|invalid_grant/.test(c)||/Invalid login/i.test(t)) return L('E-mail ou mot de passe incorrect.','Wrong e-mail or password.');
+    if(/email_not_confirmed/.test(c)||/not confirmed/i.test(t)) return L('Confirme d’abord ton adresse : le lien est dans tes e-mails.','Confirm your address first: the link is in your e-mail.');
+    if(/user_already_exists|email_exists/.test(c)||/already registered/i.test(t)) return L('Un compte existe déjà avec cet e-mail. Connecte-toi.','An account already exists with this e-mail. Sign in.');
+    if(/weak_password/.test(c)||/password/i.test(t)&&/least|short|weak/i.test(t)) return L('Choisis un mot de passe d’au moins 8 caractères.','Choose a password of at least 8 characters.');
+    if(/rate_limit/.test(c)||e.status===429) return L('Trop d’essais d’un coup. Attends un peu, puis réessaie.','Too many tries at once. Wait a little, then try again.');
+    if(/email_address_invalid|validation_failed/.test(c)) return L('Cette adresse e-mail ne semble pas valide.','This e-mail address does not look valid.');
+    return L('Le serveur n’a pas pu le faire. Réessaie dans un moment.','The server could not do it. Try again in a moment.'); }
+  function go(){
+    var mail=$('acctMail').value.trim(), pw=$('acctPw').value, btn=$('acctGo');
+    if(mode!=='newpw'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ msg(L('Écris ton adresse e-mail en entier.','Write your full e-mail address.'),true); return; }
+    if((mode==='signup'||mode==='signin'||mode==='newpw')&&pw.length<8){ msg(L('Le mot de passe fait au moins 8 caractères.','The password is at least 8 characters long.'),true); return; }
+    btn.disabled=true; msg(L('Un instant…','One moment…'));
+    var p;
+    if(mode==='signin') p=req('POST','/auth/v1/token?grant_type=password',{email:mail,password:pw}).then(function(d){ keep(d); return true; });
+    else if(mode==='signup') p=req('POST','/auth/v1/signup?redirect_to='+enc(back()),{email:mail,password:pw}).then(function(d){
+        if(d&&d.access_token){ keep(d); return true; }
+        setMode('check'); return false; });
+    else if(mode==='forgot') p=req('POST','/auth/v1/recover?redirect_to='+enc(back()),{email:mail}).then(function(){
+        msg(L('Si un compte existe pour cette adresse, un lien t’attend dans tes e-mails.','If an account exists for this address, a link is waiting in your e-mail.')); return false; });
+    else p=authed('PUT','/auth/v1/user',{password:pw}).then(function(u){ recovery=false; if(u&&u.email) sess.email=u.email; jset(SK,sess); return true; });
+    p.then(function(inside){ btn.disabled=false; if(inside) enter(); },function(e){ btn.disabled=false; msg(why(e),true); });
+  }
+  function enter(){
+    jset(MODE,'compte'); if(sess.email) jset('c56-dernier',sess.email); hide(); boot(); $('acctPw').value=''; // le mot de passe ne reste pas dans la page
+    var r=resolveStart; resolveStart=null;
+    voyageIn().then(function(){ if(r) r(DB); who(); });
+  }
+  // le retour d'un lien reçu par e-mail : #access_token=…&type=signup|recovery (ou #error=…)
+  function readHash(){
+    var h=location.hash.replace(/^#/,''); if(!/(access_token|error)=/.test(h)) return Promise.resolve();
+    var q={}; h.split('&').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' ')); });
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+    if(q.error){ hashMsg=/expired/i.test(q.error_description||q.error_code||'')?L('Ce lien a expiré. Demande-en un nouveau.','This link has expired. Ask for a new one.'):L('Ce lien n’a pas marché. Demande-en un nouveau.','This link did not work. Ask for a new one.'); return Promise.resolve(); }
+    sess={at:q.access_token,rt:q.refresh_token,exp:Date.now()+((+q.expires_in||3600)-60)*1000};
+    recovery=q.type==='recovery';
+    return req('GET','/auth/v1/user',null,true).then(function(u){ keep({access_token:sess.at,refresh_token:sess.rt,expires_in:q.expires_in},u); fromLink=!recovery; },function(){ sess=null; }); }
+  // en bas de l'écran de la mélodie : avec quel compte, et un moyen d'en sortir (ou d'en créer un)
+  function who(){
+    var p=$('acctWho'); if(!p){ p=el('p','acct-who'); p.id='acctWho'; lockRing.parentNode.appendChild(p); }
+    p.textContent='';
+    if(sess&&jget(MODE)==='compte'){
+      p.appendChild(document.createTextNode((sess.email||'')+' · '));
+      var b=el('button','link',L('Se déconnecter','Sign out')); b.type='button'; b.addEventListener('click',signOut); p.appendChild(b);
+    } else {
+      var c=el('button','link',L('Garder mon ciel sur un compte','Keep my sky on an account')); c.type='button';
+      c.addEventListener('click',function(){ jset(MODE,null); location.reload(); }); p.appendChild(c); } }
+  function signOut(){
+    if(out.length&&!confirm(L('Des changements n’ont pas encore atteint le serveur (pas de réseau ?). Te déconnecter quand même ? Ils seraient perdus.','Some changes have not reached the server yet (no network?). Sign out anyway? They would be lost.'))) return;
+    var done=function(){ jset(CK,null); jset(OK,null); jset(SK,null); jset(MODE,null); location.reload(); };
+    authed('POST','/auth/v1/logout',null).then(done,done); }
+  return {
+    start:function(){
+      return readHash().then(function(){
+        if(!sess) sess=jget(SK);
+        if(sess&&recovery){ return new Promise(function(res){ resolveStart=res; show('newpw'); }); }
+        if(sess&&sess.uid&&fromLink) jset(MODE,'compte'); // l'adresse vient d'être confirmée par le lien : on entre directement
+        if(sess&&sess.uid&&jget(MODE)==='compte'){ boot(); return voyageIn().then(function(){ who(); return DB; }); }
+        if(jget(MODE)==='local'){ who(); return null; }
+        return new Promise(function(res){ resolveStart=res; show(hashMsg||jget('c56-dernier')||(sess&&sess.uid)?'signin':'signup'); }); });
+    },
+    // pour la suite (l'accompagnement, la migration) : qui est là
+    user:function(){ return sess&&jget(MODE)==='compte'?{id:sess.uid,email:sess.email}:null; }
+  };
+})();
+
 var db=null, soirsCol=null;
 function getDb(){
+  if(COMPTE) return COMPTE.start(); // bêta : le compte sur le serveur
   if(!(window.claude&&typeof window.claude.use==="function")) return Promise.resolve(null);
   return window.claude.use('db').catch(function(){return null;});
 }
@@ -5006,7 +5241,7 @@ bootLock();
 </script>
 <script>
 (function(){
-  var ICI='bacd24def1', K='56n-maj', pending=null;
+  var ICI='188fd3ff96', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
