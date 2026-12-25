@@ -99,7 +99,7 @@
 
   /* ---------------- the game ---------------- */
   var ART = 42; /* drawn half height, in field units */
-  var level, L, launches, st, moving, rest, aim, tick, coton, caramel, pull, won, winT, hearts, view, layer, layerKey, bar, lvlBtn, countLbl, panelOpen;
+  var level, L, gained, launches, st, moving, rest, aim, tick, coton, caramel, pull, won, winT, hearts, view, layer, layerKey, bar, lvlBtn, countLbl, panelOpen;
 
   function data() {
     var d = B.store.get('retrouvailles', null);
@@ -234,6 +234,7 @@
     if (!b || launches < b) d.best[level] = launches;
     if (level < 12) { d.reached = Math.max(d.reached, level + 1); d.current = level + 1; }
     B.store.set('retrouvailles', d);
+    gained = B.collection.check();
   }
   function clac() {
     pull.done = true;
@@ -256,6 +257,7 @@
     B.ui.panel({
       title: last ? 'Tous réunis.' : 'Retrouvés en ' + elans(launches) + '.',
       text: (last ? 'Retrouvés en ' + elans(launches) + '. ' : '') + 'Ton meilleur : ' + elans(best) + '.',
+      content: gained.length ? B.collection.banner(gained) : null,
       buttons: buttons
     });
     /* leave the reunited pair in sight */

@@ -71,15 +71,32 @@
     path(); c.setLineDash([.03, .045]); c.strokeStyle = 'rgba(' + col + ',.35)'; c.lineWidth = .014; c.stroke(); c.setLineDash([]);
   }
 
-  /* ---- body layer: loop, ears, egg, patches, feet ---- */
-  function paintBody(c, who) {
-    var L = LOOK[who], rand = rng(who === 'coton' ? 11 : 29);
+  function cordLoop(c) {
     /* white cord loop */
     c.lineCap = 'round';
     c.beginPath(); c.ellipse(.05, -1.09, .085, .13, .35, 0, TAU);
     c.strokeStyle = 'rgba(70,0,0,.25)'; c.lineWidth = .06; c.stroke();
     c.strokeStyle = '#F4EEE6'; c.lineWidth = .045; c.stroke();
     c.setLineDash([.02, .03]); c.strokeStyle = '#CFC3B6'; c.lineWidth = .02; c.stroke(); c.setLineDash([]);
+  }
+  function feet(c, col, line) {
+    /* feet: little pink embroidered feet */
+    [-1, 1].forEach(function (s) {
+      c.save(); c.translate(s * .34, .86); c.rotate(-s * .22);
+      blob(c, 0, .03, .2, '90,35,20', .25);
+      c.fillStyle = col;
+      ell(c, 0, .025, .13, .075); c.fill();
+      for (var i = -1; i <= 1; i++) { ell(c, i * .075, -.045 + Math.abs(i) * .015, .038, .048, i * .35); c.fill(); }
+      c.strokeStyle = line; c.lineWidth = .012; c.beginPath();
+      for (var j = -4; j <= 4; j++) { c.moveTo(j * .024 - .012, .065); c.lineTo(j * .024 + .012, -.005); }
+      c.stroke(); c.restore();
+    });
+  }
+
+  /* ---- body layer: loop, ears, egg, patches, feet ---- */
+  function paintBody(c, who) {
+    var L = LOOK[who], rand = rng(who === 'coton' ? 11 : 29);
+    cordLoop(c);
     /* ears, behind the head */
     [-1, 1].forEach(function (s) {
       c.save(); c.translate(s * .55, -.8); c.rotate(s * .62); c.scale(.8, .8);
@@ -124,17 +141,7 @@
       fuzz(c, rand, function (f) { return eggPoint((f * .33 + .9) % 1); }, 140, L.cap, .04);
       fuzz(c, rand, function (f) { return eggPoint(.42 + f * .2); }, 80, L.cap, .04);
     }
-    /* feet: little pink embroidered feet */
-    [-1, 1].forEach(function (s) {
-      c.save(); c.translate(s * .34, .86); c.rotate(-s * .22);
-      blob(c, 0, .03, .2, '90,35,20', .25);
-      c.fillStyle = '#EEA9A6';
-      ell(c, 0, .025, .13, .075); c.fill();
-      for (var i = -1; i <= 1; i++) { ell(c, i * .075, -.045 + Math.abs(i) * .015, .038, .048, i * .35); c.fill(); }
-      c.strokeStyle = '#C9706F'; c.lineWidth = .012; c.beginPath();
-      for (var j = -4; j <= 4; j++) { c.moveTo(j * .024 - .012, .065); c.lineTo(j * .024 + .012, -.005); }
-      c.stroke(); c.restore();
-    });
+    feet(c, '#EEA9A6', '#C9706F');
   }
 
   /* ---- muzzle: small high white oval with satin nose ---- */
@@ -193,10 +200,7 @@
   function armPath(c, s) { /* from the flank toward the food */
     c.beginPath(); c.moveTo(s * .6, -.04); c.quadraticCurveTo(s * .55, .17, s * .31, .14);
   }
-  function paintFront(c, who, food) {
-    var L = LOOK[who], rand = rng(who === 'coton' ? 41 : 53);
-    if (food) (who === 'coton' ? broccoli : seed)(c, rand);
-    [-1, 1].forEach(function (s) {
+  function arm(c, s, L, rand) {
       c.lineCap = 'round';
       c.save(); c.translate(.005, .045); armPath(c, s); c.strokeStyle = 'rgba(' + L.shade + ',.2)'; c.lineWidth = .325; c.stroke();
       armPath(c, s); c.lineWidth = .27; c.stroke(); c.restore();
@@ -209,6 +213,8 @@
         c.beginPath(); c.moveTo(px, py); c.lineTo(px - s * .035, py + .012 + (rand() - .5) * .03); c.stroke(); c.globalAlpha = 1;
       }
       armPath(c, s); c.save(); c.translate(0, -.05); armPath(c, s); c.strokeStyle = 'rgba(255,255,250,.18)'; c.lineWidth = .09; c.stroke(); c.restore();
+  }
+  function paw(c, s) {
       /* pink felt paw with three toes */
       c.save(); c.translate(s * .27, .135); c.rotate(s * .12); c.scale(s, 1);
       c.beginPath();
@@ -218,10 +224,19 @@
       c.closePath(); c.fillStyle = '#EDA5A5'; c.fill(); c.strokeStyle = '#C36E72'; c.lineWidth = .013; c.stroke();
       c.beginPath(); c.moveTo(.04, -.04); c.lineTo(-.07, -.075); c.moveTo(.04, 0); c.lineTo(-.1, -.005); c.moveTo(.04, .04); c.lineTo(-.06, .065);
       c.setLineDash([.022, .018]); c.stroke(); c.setLineDash([]); c.restore();
-    });
+  }
+  function paintFront(c, who, food) {
+    var L = LOOK[who], rand = rng(who === 'coton' ? 41 : 53);
+    if (food) (who === 'coton' ? broccoli : seed)(c, rand);
+    [-1, 1].forEach(function (s) { arm(c, s, L, rand); paw(c, s); });
   }
 
   B.paintFood = { broccoli: function (c) { broccoli(c, rng(61)); }, seed: function (c) { seed(c, rng(67)); } };
+
+  /* what js/cast.js builds its characters with */
+  B.cast = {};
+  B.plush = { rng: rng, egg: egg, eggPoint: eggPoint, ell: ell, fill: fill, blob: blob, pile: pile, fuzz: fuzz, seam: seam,
+    cordLoop: cordLoop, feet: feet, arm: arm, paw: paw, mouth: mouth, MY: MY };
 
   /* ---- cache ---- */
   var cache = {}, BOX = { x: -1.1, y: -1.3, w: 2.2, h: 2.45 };
@@ -249,18 +264,25 @@
   }
 
   /* ---- live face ---- */
-  function eyes(c, o) {
+  /* E: where the eyes are and how they are drawn (the hamsters' by default) */
+  var EYES = { x: .375, y: -.515, sock: -.512, r: .056, big: .074, line: '#1C1210' };
+  function eyes(c, o, E) {
+    E = E || EYES;
     var mood = o.mood, lx = Math.max(-1, Math.min(1, o.look ? o.look.x : 0)) * .024, ly = Math.max(-1, Math.min(1, o.look ? o.look.y : 0)) * .02;
     [-1, 1].forEach(function (s) {
-      var x = s * .375 + lx, y = -.515 + ly, r = mood === 'surprise' ? .074 : .056;
-      ell(c, s * .375, -.512, .088, .078); c.fillStyle = 'rgba(120,55,30,.16)'; c.fill();
-      c.strokeStyle = '#1C1210'; c.lineCap = 'round'; c.lineWidth = .03;
+      var x = s * E.x + lx, y = E.y + ly, r = mood === 'surprise' ? E.big : E.r;
+      ell(c, s * E.x, E.sock, E.r + .032, E.r + .022); c.fillStyle = 'rgba(120,55,30,.16)'; c.fill();
+      if (E.ring) { ell(c, s * E.x, E.y, r * 1.45, r * 1.45); fill(c, E.ring); }
+      c.strokeStyle = E.line; c.lineCap = 'round'; c.lineWidth = .03;
       if (mood === 'happy') { c.beginPath(); c.moveTo(x - .075, y + .025); c.quadraticCurveTo(x, y - .085, x + .075, y + .025); c.stroke(); return; }
       if (mood === 'sleep') { c.beginPath(); c.moveTo(x - .07, y); c.quadraticCurveTo(x, y + .055, x + .07, y); c.stroke(); return; }
       if (mood === 'beurk' && s === 1) { c.beginPath(); c.moveTo(x + .06, y - .045); c.lineTo(x - .05, y); c.lineTo(x + .06, y + .045); c.stroke(); return; }
       var open = 1 - Math.max(0, Math.min(1, o.blink || 0));
       if (open < .18) { c.beginPath(); c.moveTo(x - .06, y); c.lineTo(x + .06, y); c.stroke(); return; }
-      ell(c, x, y, r, r * open); fill(c, '#140C0B');
+      if (E.iris) { /* coloured iris, black pupil */
+        ell(c, x, y, r * 1.3, r * 1.3 * open); fill(c, E.iris);
+        ell(c, x + lx * .5, y, r * .62, r * 1.08 * open); fill(c, '#140C0B');
+      } else { ell(c, x, y, r, r * open); fill(c, '#140C0B'); }
       c.fillStyle = '#FFF'; ell(c, x - r * .35, y - r * .38 * open, r * .3, r * .3 * open); c.fill();
       c.globalAlpha = .6; ell(c, x + r * .35, y + r * .35 * open, r * .15, r * .15 * open); c.fill(); c.globalAlpha = 1;
     });
@@ -290,12 +312,16 @@
     ctx.rotate(o.rot || 0);
     var br = o.breath || 0;
     ctx.scale(r * (o.sx || 1) * (1 + belly + br * .35), r * (o.sy || 1) * (1 + belly * .3 - br * .2));
-    put(ctx, sprite('body-' + who, px, function (c) { paintBody(c, who); }));
+    var C = B.cast[who]; /* the Boopies of js/cast.js bring their own layers */
+    put(ctx, sprite('body-' + who, px, C ? C.body : function (c) { paintBody(c, who); }, C && C.box));
     var time = performance.now() / 1000;
-    eyes(ctx, { mood: mood, blink: o.blink, look: o.look });
-    put(ctx, sprite('muzzle', px, paintMuzzle, MUZZLE_BOX));
-    mouth(ctx, { mood: mood }, time);
-    put(ctx, sprite('front-' + who + food, px, function (c) { paintFront(c, who, food); }, FRONT_BOX));
+    eyes(ctx, { mood: mood, blink: o.blink, look: o.look }, C && C.eyes);
+    if (!C) { put(ctx, sprite('muzzle', px, paintMuzzle, MUZZLE_BOX)); mouth(ctx, { mood: mood }, time); }
+    else {
+      if (C.face) put(ctx, sprite('face-' + who, px, C.face, C.faceBox || MUZZLE_BOX));
+      C.mouth(ctx, { mood: mood }, time);
+    }
+    put(ctx, sprite('front-' + who + food, px, C ? function (c) { C.front(c, food); } : function (c) { paintFront(c, who, food); }, FRONT_BOX));
     ctx.restore();
   };
 
@@ -350,7 +376,8 @@
   B.Pair = function (opts) {
     var P = this;
     P.opts = opts; P.r = opts.r;
-    P.a = B.life('coton'); P.b = B.life('caramel');
+    var who = opts.who || ['coton', 'caramel'];
+    P.a = B.life(who[0]); P.b = B.life(who[1]);
     P.list = [P.a, P.b];
     P.list.forEach(function (o) { o.r = opts.r; o.vx = 0; o.vy = 0; o.held = null; });
     P.joined = true; P.flight = null; P.armed = false; P.maxSep = 0; P.hearts = [];

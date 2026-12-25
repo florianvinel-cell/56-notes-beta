@@ -77,6 +77,8 @@
     data.motifs.push(m); B.store.set('clac', data);
     anims.push({ m: m, t: 0, tick: 0 });
     count();
+    var gained = B.collection.check();
+    if (gained.length) B.collection.announce(gained);
   }
   function count() {
     var n = data.total;
@@ -107,7 +109,7 @@
       counter = B.ui.label('', 'small', bottom); counter.setAttribute('role', 'status');
       newBtn = B.ui.button('Nouvelle couverture', fresh, 'small', bottom);
       pair = new B.Pair({
-        r: radius(), bounds: bounds,
+        r: radius(), bounds: bounds, who: B.collection.pair(),
         onClac: function (x, y, d) {
           B.sound.clac(Math.min(1, d / (pair.r * 6)));
           embroider(x, y, d);

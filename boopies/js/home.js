@@ -23,6 +23,11 @@
         B.ui.el('b', '', g[1], btn); B.ui.el('span', '', g[2], btn);
       });
       B.ui.mute(root);
+      var owned = B.collection.count(), unseen = B.collection.unseen();
+      var entry = B.ui.button('', function () { B.go('collection'); }, 'small col-entry', root);
+      B.ui.el('b', '', 'Collection', entry); B.ui.el('span', '', owned + '/' + B.collection.total, entry);
+      if (unseen) B.ui.el('i', 'dot', null, entry);
+      entry.setAttribute('aria-label', 'Collection, ' + owned + ' Boopies sur ' + B.collection.total + (unseen ? ', du nouveau' : ''));
       pair = new B.Pair({
         r: radius(), bounds: bounds,
         onClac: function (x, y, d) { B.sound.clac(Math.min(1, d / (pair.r * 6))); },

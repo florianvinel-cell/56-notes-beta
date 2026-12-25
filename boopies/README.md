@@ -8,6 +8,8 @@ Une petite app anti-stress avec deux hamsters en peluche inséparables.
 - **Retrouvailles** : lance Caramel vers Coton, en rebondissant sur les coussins, pour les réunir. 12 niveaux.
 - **Le goûter** : glisse le doigt pour déplacer les deux hamsters, et attrape les brocolis et les graines. Trois niveaux : Petite faim, Bon appétit, Grand festin.
 
+**Collection :** 15 autres Boopies se débloquent en jouant (clacs, niveaux, en-cas) ; on en choisit deux pour Clac.
+
 **Jouer en ligne :** https://florianvinel-cell.github.io/56-notes-beta/boopies/
 
 ## Installer sur le téléphone

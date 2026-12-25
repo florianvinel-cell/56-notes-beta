@@ -130,12 +130,14 @@
   }
   function endPanel() {
     var total = scores.broccoli + scores.seed, best = best0(level), record = Math.max(total, best);
+    var gained = B.collection.addSnacks(total); /* before the best is saved: the first total starts from the bests */
     B.store.set(bestKey(level), record);
     a.feel('sleep', 0); b.feel('sleep', 0);
     function n(v, one, many) { return v + ' ' + (v > 1 ? many : one); }
     var lines = document.createElement('div');
     B.ui.el('p', '', n(scores.broccoli, 'brocoli', 'brocolis') + ' et ' + n(scores.seed, 'graine', 'graines'), lines);
     B.ui.el('p', '', total > best && best ? 'Nouveau record : ' + total + ' !' : 'Record : ' + record, lines);
+    if (gained.length) lines.appendChild(B.collection.banner(gained));
     B.announce('Bien mangé ! ' + lines.textContent);
     B.ui.panel({
       title: 'Bien mangé !', text: 'Niveau ' + level + ', ' + LEVELS[level - 1].name, content: lines,
