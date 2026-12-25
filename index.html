@@ -2480,7 +2480,7 @@ var COMPTE=(function(){
     else if(mode==='forgot') p=req('POST','/auth/v1/recover?redirect_to='+enc(back()),{email:mail}).then(function(){
         msg(L('Si un compte existe pour cette adresse, un lien t’attend dans tes e-mails.','If an account exists for this address, a link is waiting in your e-mail.')); return false; });
     else p=authed('PUT','/auth/v1/user',{password:pw}).then(function(u){ recovery=false; if(u&&u.email) sess.email=u.email; jset(SK,sess); return true; });
-    p.then(function(inside){ btn.disabled=false; if(inside) enter(); },function(e){ btn.disabled=false; msg(why(e),true); });
+    p.then(function(inside){ btn.disabled=false; if(inside) enter(); },function(e){ btn.disabled=false; msg(mode==='forgot'&&e&&e.status>=500?L('L’e-mail n’a pas pu partir. Réessaie plus tard, ou écris à la personne qui t’a fait découvrir l’app.','The e-mail could not be sent. Try again later, or write to the person who showed you the app.'):why(e),true); });
   }
   function enter(){
     jset(MODE,'compte'); if(sess.email) jset('c56-dernier',sess.email); hide(); boot(); $('acctPw').value=''; // le mot de passe ne reste pas dans la page
@@ -6551,7 +6551,7 @@ avantCle(bootLock);
 </script>
 <script>
 (function(){
-  var ICI='abb58deaa4', K='56n-maj', pending=null;
+  var ICI='18d1021e86', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
