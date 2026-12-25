@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#C4141B">
+<meta name="description" content="Deux petits hamsters, un aimant dans la tête. Trois petits jeux pour se détendre.">
+<title>Boopies</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="Boopies">
+<meta property="og:description" content="Deux petits hamsters, un aimant dans la tête.">
+<meta property="og:image" content="https://florianvinel-cell.github.io/56-notes-beta/boopies/icones/icone-512.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Aire de jeu" role="img"></canvas>
+<div id="ui"></div>
+<div id="tuto" hidden><p id="tuto-text" aria-live="polite"></p><button type="button" id="tuto-skip" class="label small">Passer</button></div>
+<div id="announce" class="sr" aria-live="polite"></div>
+<noscript><p>Boopies a besoin de JavaScript pour jouer.</p></noscript>
+<script src="vendor/kontra.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/fabric.js"></script>
+<script src="js/boopie.js"></script>
+<script src="js/tuto.js"></script>
+<script src="js/home.js"></script>
+<script src="js/games/clac.js"></script>
+<script src="js/games/retrouvailles.js"></script>
+<script src="js/games/gouter.js"></script>
+<script>B.start();</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body>
+</html>

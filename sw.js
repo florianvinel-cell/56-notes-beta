@@ -2,10 +2,12 @@
 var V='56n-beta-18d1021e86';
 var CORE=['./','index.html','manifest.webmanifest','icones/icone-192.png','icones/icone-512.png','icones/icone-masquable-512.png','icones/apple-touch-icon.png','icones/favicon-32.png'];
 self.addEventListener('install',function(e){ e.waitUntil(caches.open(V).then(function(c){ return c.addAll(CORE); }).then(function(){ return self.skipWaiting(); })); });
-self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k!==V; }).map(function(k){ return caches.delete(k); })); }).then(function(){ return self.clients.claim(); })); });
+self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k!==V&&k.indexOf('boopies-')!==0; }).map(function(k){ return caches.delete(k); })); }).then(function(){ return self.clients.claim(); })); });
 self.addEventListener('fetch',function(e){
   var r=e.request; if(r.method!=='GET') return;
   var u=new URL(r.url);
+  // Boopies vit dans le même site, mais c'est une autre app : ne pas y toucher
+  if(u.origin===self.location.origin&&u.pathname.indexOf('/boopies/')>=0) return;
   // la page : d'abord le réseau (pour les mises à jour), sinon la copie gardée
   if(r.mode==='navigate'){
     e.respondWith(fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(function(res){ var cp=res.clone(); caches.open(V).then(function(c){ c.put('index.html',cp); }); return res; })
