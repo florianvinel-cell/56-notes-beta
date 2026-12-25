@@ -2394,10 +2394,19 @@ var COMPTE=(function(){
           if(oui) jset('c56-emporter',uid); else { var x=jget('c56-laisse')||{}; x[uid]=1; jset('c56-laisse',x); }
           hide(); ok(); };
         nLocal=n; show('emporter'); }); }); }
+  // il faut avoir lu tout le compte avant d'y faire entrer un ciel (pour ne rien écraser) : on insiste un moment, puis on dit ce qui se passe
+  function lit(n){
+    lockSay(L('Un instant…','One moment…'),'');
+    return tous(COLLS).then(function(){ porte=true; },function(){
+      if(n<4) return new Promise(function(ok){ setTimeout(ok,1000*Math.pow(2,n)); }).then(function(){ return lit(n+1); });
+      return new Promise(function(ok){ demande=function(oui){ demande=null; hide(); ok(oui); };
+        show('emporter'); $('acctGo').textContent=L('Réessayer','Try again'); $('acctSwap').textContent=L('Plus tard','Later');
+        msg(L('Le serveur ne répond pas pour l’instant. Ton ciel est toujours sur cet appareil.','The server is not answering for now. Your sky is still on this device.'),true);
+      }).then(function(oui){ if(oui) return lit(3); }); }); }
   function arrive(){ // le compte est là : la question, puis les fiches si on emporte, puis la date du voyage
     return propose().then(function(){
       if(jget('c56-emporter')!==sess.uid||!jget('56n-lock')) return;
-      return tous(COLLS).then(function(){ porte=true; },function(){}); }).then(voyageIn); }
+      return lit(0); }).then(voyageIn); }
 
   // ---- l'écran du compte, dans l'écran de la mélodie ----
   var form=null, mode='signup', demande=null, nLocal=0, resolveStart=null, recovery=false, fromLink=false, hashMsg='';
@@ -6542,7 +6551,7 @@ avantCle(bootLock);
 </script>
 <script>
 (function(){
-  var ICI='6e2d4d67ef', K='56n-maj', pending=null;
+  var ICI='abb58deaa4', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
