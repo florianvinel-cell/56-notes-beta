@@ -15,5 +15,7 @@ On peut commencer sans compte et en créer un plus tard : l'app propose alors d'
 
 La bêta s'installe comme une vraie app : une icône sur l'écran d'accueil, plein écran, sans barre de navigateur, et elle s'ouvre même sans réseau une fois ouverte une première fois.
 
+Sur un téléphone où elle n'est pas installée, la page le propose d'elle-même. « Plus tard » la laisse tranquille trois jours. On peut aussi le faire à la main :
+
 - **Android (Chrome) :** ouvrir le lien, puis toucher « Installer » en haut de l'app (ou menu ⋮ → « Installer l'application »).
 - **iPhone (Safari) :** ouvrir le lien, toucher le bouton Partager, puis « Sur l'écran d'accueil ».
