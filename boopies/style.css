@@ -95,6 +95,10 @@ button.label:focus-visible{outline:3px solid #7A1017;outline-offset:-6px;box-sha
 #tuto button{pointer-events:auto}
 
 /* panels */
+.app-icon img{display:block;margin:0 auto;border-radius:20px;box-shadow:0 6px 14px rgba(70,0,0,.35)}
+.steps{list-style:none;counter-reset:pas;display:flex;flex-direction:column;gap:12px;text-align:left;font-size:18px;margin:0;padding:0}
+.steps li{counter-increment:pas;display:flex;gap:12px;align-items:baseline}
+.steps li::before{content:counter(pas);font-weight:900;font-size:24px;color:#8E2A20}
 .levels{display:flex;flex-direction:column;gap:12px}
 .levels .choice{display:block;padding:10px 14px}
 .levels strong{display:block;font-weight:900;font-size:20px}
