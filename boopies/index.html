@@ -2,39 +2,27 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#C4141B">
-<meta name="description" content="Deux hamsters inséparables. Trois petits jeux pour se détendre.">
-<title>Boopies</title>
-<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
-<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boopies a déménagé</title>
+<link rel="canonical" href="https://florianvinel-cell.github.io/boopies/">
 <meta property="og:title" content="Boopies">
 <meta property="og:description" content="Deux hamsters inséparables.">
-<meta property="og:image" content="https://florianvinel-cell.github.io/56-notes-beta/boopies/icones/icone-512.png">
-<link rel="stylesheet" href="style.css">
+<meta property="og:image" content="https://florianvinel-cell.github.io/boopies/icones/icone-512.png">
+<meta http-equiv="refresh" content="3;url=../../boopies/">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#C4141B;color:#F6EADB;font:700 20px/1.5 system-ui,sans-serif;text-align:center}a{color:inherit}</style>
 </head>
 <body>
-<canvas id="game" aria-label="Aire de jeu" role="img"></canvas>
-<div id="ui"></div>
-<div id="tuto" hidden><p id="tuto-text" aria-live="polite"></p><button type="button" id="tuto-skip" class="label small">Passer</button></div>
-<div id="announce" class="sr" aria-live="polite"></div>
-<noscript><p>Boopies a besoin de JavaScript pour jouer.</p></noscript>
-<script src="vendor/kontra.min.js"></script>
-<script src="js/core.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/fabric.js"></script>
-<script src="js/boopie.js"></script>
-<script src="js/cast.js"></script>
-<script src="js/tuto.js"></script>
-<script src="js/collection.js"></script>
-<script src="js/home.js"></script>
-<script src="js/games/clac.js"></script>
-<script src="js/games/retrouvailles.js"></script>
-<script src="js/games/gouter.js"></script>
-<script>B.start();</script>
-<script src="js/install.js"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+<p>Boopies a déménagé.<br><a href="../../boopies/">Ouvrir la nouvelle adresse</a></p>
+<script>
+(function () {
+  function go() { location.replace('../../boopies/'); }
+  /* l'ancienne copie hors ligne n'a plus lieu d'être */
+  if (!('serviceWorker' in navigator)) return go();
+  setTimeout(go, 1500);
+  navigator.serviceWorker.getRegistrations().then(function (l) {
+    return Promise.all(l.filter(function (r) { return /\/56-notes-beta\/boopies\/$/.test(r.scope); }).map(function (r) { return r.unregister(); }));
+  }).then(go, go);
+})();
+</script>
 </body>
 </html>
