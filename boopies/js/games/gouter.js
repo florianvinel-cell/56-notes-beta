@@ -3,7 +3,13 @@
   'use strict';
   var B = window.B, TAU = Math.PI * 2;
   var TIME = 60;
-  var r, x0, x1, px, target, swapped, spin, a, b, snacks, bits, t, spawnT, scores, bellies, over, overT, finger, keys, wasTuto, lastKind, sinceHeart, lastX, clock, movedBy, sprites = {};
+  /* fall and gap: seconds, from the start to the end of the round. duo: chance of one of each at once. sway: like a leaf, in r. */
+  var LEVELS = [
+    { name: 'Petite faim', text: 'Tout doucement.', fall: [3.4, 2.5], gap: [1.4, .95], duo: 0, sway: 0 },
+    { name: 'Bon appétit', text: 'Plus vite, et parfois deux à la fois.', fall: [2.8, 2.1], gap: [1.15, .8], duo: .25, sway: 0 },
+    { name: 'Grand festin', text: 'Ça tombe vite, et ça se balance.', fall: [2.4, 1.7], gap: [.95, .68], duo: .35, sway: 1 }
+  ];
+  var r, x0, x1, px, target, swapped, spin, a, b, snacks, bits, t, spawnT, scores, bellies, over, overT, finger, keys, wasTuto, lastKind, sinceHeart, lastX, clock, movedBy, level, sprites = {};
 
   function play() {
     var w = Math.min(B.w - B.insets.left - B.insets.right, Math.max(360, B.h * .75));
@@ -46,19 +52,28 @@
   }
   function spawn(kind, x, fall) {
     var top = -r * .4;
-    snacks.push({ kind: kind, x: x, y: top, vy: (mouthY() - top) / fall, vx: 0, rot: Math.random() * .8 - .4, spin: Math.random() * 1.2 - .6, phase: Math.random() * TAU, state: 'fall', t: 0 });
+    snacks.push({ kind: kind, x: x, fx: x, sway: 0, y: top, vy: (mouthY() - top) / fall, vx: 0, rot: Math.random() * .8 - .4, spin: Math.random() * 1.2 - .6, phase: Math.random() * TAU, state: 'fall', t: 0 });
   }
-  /* one snack at a time, never closer than .95 s: each one can be caught */
+  /* one snack at a time, or a duo one pair-width apart: everything can be caught */
   function nextSnack() {
-    var u = Math.min(1, t / TIME), kind;
-    if (++sinceHeart > 9 && Math.random() < .25) { kind = 'heart'; sinceHeart = 0; }
+    var u = Math.min(1, t / TIME), kind, L = LEVELS[level - 1];
+    var fall = L.fall[0] + (L.fall[1] - L.fall[0]) * u, gap = L.gap[0] + (L.gap[1] - L.gap[0]) * u;
+    var duo = t > 5 && Math.random() < L.duo;
+    if (!duo && ++sinceHeart > 9 && Math.random() < .25) { kind = 'heart'; sinceHeart = 0; }
     else kind = Math.random() < (lastKind === 'broccoli' ? .3 : .7) ? 'broccoli' : 'seed';
     lastKind = kind;
     var l = lo(), w = hi() - l, x = l + Math.random() * w;
     if (lastX !== null) x = B.clamp(x, lastX - w * .6, lastX + w * .6);
     lastX = x;
-    spawn(kind, x, 3.4 - u * .9);
-    spawnT = 1.4 - u * .45;
+    if (duo) { /* either way round: this is where swapping sides is needed */
+      spawn('broccoli', x + (kind === 'broccoli' ? -1 : 1) * half(), fall);
+      spawn('seed', x + (kind === 'broccoli' ? 1 : -1) * half(), fall);
+      gap += .4;
+    } else {
+      spawn(kind, x, fall);
+      if (L.sway && !B.reduced) snacks[snacks.length - 1].sway = (Math.random() < .5 ? -1 : 1) * L.sway;
+    }
+    spawnT = gap;
   }
   function crumbs(x, y, col, n) {
     for (var i = 0; i < (B.reduced ? 2 : n); i++) bits.push({ x: x, y: y, vx: (Math.random() - .5) * r * 4, vy: -r * (1 + Math.random() * 2.4), t: 0, s: r * (.05 + Math.random() * .06), col: col });
@@ -100,19 +115,33 @@
     a.feel('happy', 0); b.feel('happy', 0);
     B.sound.win();
   }
+  function bestKey(n) { return 'gouter.best' + (n > 1 ? n : ''); }
+  function best0(n) { return B.store.get(bestKey(n), 0) | 0; }
+  function picker() {
+    var close, list = document.createElement('div');
+    list.className = 'levels'; level = 0; reset();
+    LEVELS.forEach(function (L, i) {
+      var n = i + 1, best = best0(n), b = B.ui.button('', function () { close(); level = n; reset(); }, 'choice', list);
+      B.ui.el('strong', '', n + '. ' + L.name, b);
+      B.ui.el('span', '', L.text, b);
+      if (best) B.ui.el('span', 'best', 'Record : ' + best, b);
+    });
+    close = B.ui.panel({ title: 'Quelle faim ?', content: list, buttons: [{ text: 'Retour', onClick: function () { B.go('home'); } }] });
+  }
   function endPanel() {
-    var total = scores.broccoli + scores.seed, best = B.store.get('gouter.best', 0), record = Math.max(total, best | 0);
-    B.store.set('gouter.best', record);
+    var total = scores.broccoli + scores.seed, best = best0(level), record = Math.max(total, best);
+    B.store.set(bestKey(level), record);
     a.feel('sleep', 0); b.feel('sleep', 0);
     function n(v, one, many) { return v + ' ' + (v > 1 ? many : one); }
     var lines = document.createElement('div');
     B.ui.el('p', '', n(scores.broccoli, 'brocoli', 'brocolis') + ' et ' + n(scores.seed, 'graine', 'graines'), lines);
-    B.ui.el('p', '', total > (best | 0) && best ? 'Nouveau record : ' + total + ' !' : 'Record : ' + record, lines);
+    B.ui.el('p', '', total > best && best ? 'Nouveau record : ' + total + ' !' : 'Record : ' + record, lines);
     B.announce('Bien mangé ! ' + lines.textContent);
     B.ui.panel({
-      title: 'Bien mangé !', content: lines,
+      title: 'Bien mangé !', text: 'Niveau ' + level + ', ' + LEVELS[level - 1].name, content: lines,
       buttons: [
         { text: 'Encore', primary: true, onClick: reset },
+        { text: 'Changer de niveau', onClick: picker },
         { text: 'Retour', onClick: function () { B.go('home'); } }
       ]
     });
@@ -171,10 +200,11 @@
       B.ui.topbar({ help: function () { startTuto(true); } });
       a = B.life('coton'); b = B.life('caramel');
       var p = play(); r = p.r; x0 = p.x0; x1 = p.x1; px = target = (x0 + x1) / 2;
-      finger = null; keys = {}; clock = 0; wasTuto = false;
+      finger = null; keys = {}; clock = 0; wasTuto = false; level = 0;
       reset();
       window.addEventListener('keydown', keydown); window.addEventListener('keyup', keyup); window.addEventListener('blur', blur);
       startTuto(false);
+      if (!wasTuto) picker();
       B.tuto.hint(hintGesture);
     },
     exit: function () {
@@ -186,13 +216,13 @@
       var p = play(), ow = x1 - x0, ox = x0, oh = mouthY();
       r = p.r; x0 = p.x0; x1 = p.x1;
       px = target = clampX(x0 + (px - ox) / ow * (x1 - x0));
-      snacks.forEach(function (s) { var k = mouthY() / oh; s.x = x0 + (s.x - ox) / ow * (x1 - x0); s.y *= k; s.vy *= k; });
+      snacks.forEach(function (s) { var k = mouthY() / oh; s.x = x0 + (s.x - ox) / ow * (x1 - x0); s.fx = x0 + (s.fx - ox) / ow * (x1 - x0); s.y *= k; s.vy *= k; });
       sprites = {}; finger = null;
     },
     update: function (dt) {
       clock += dt;
       a.tick(dt); b.tick(dt);
-      if (wasTuto && !B.tuto.active) { wasTuto = false; var keep = swapped; reset(); swapped = keep; }
+      if (wasTuto && !B.tuto.active) { wasTuto = false; var keep = swapped; reset(); swapped = keep; if (!level) picker(); }
       if (finger && !finger.moving && clock - finger.t0 > .25) finger.moving = true;
       if (finger && finger.moving) target = clampX(finger.x);
       var dir = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
@@ -205,7 +235,7 @@
 
       if (!over) {
         if (B.tuto.active) tutoSpawn(dt);
-        else {
+        else if (level) {
           t += dt;
           if ((spawnT -= dt) <= 0 && t < TIME - 3.2) nextSnack();
           if (t >= TIME) end();
@@ -217,6 +247,7 @@
         var s = snacks[i];
         if (s.state === 'fall') {
           s.y += s.vy * dt; s.rot += s.spin * dt * .35;
+          if (s.sway) s.x = s.fx + s.sway * r * Math.sin(Math.min(1, Math.max(0, s.y / mouthY())) * TAU); /* back on its line at mouth height */
           if (!s.tried && s.y >= mouthY()) {
             s.tried = !arrive(s);
             if (s.state === 'gone' && B.tuto.step() === 1) {
@@ -274,7 +305,8 @@
       });
     },
     down: function (p) {
-      if (over || finger) return;
+      if (over) return;
+      if (finger) { swap(); return; } /* one finger slides, another one taps */
       finger = { id: p.id, x: p.x, sx: p.x, sy: p.y, t: p.t, t0: clock, moving: false };
     },
     move: function (p) {
@@ -290,10 +322,10 @@
     },
     state: function () {
       return {
-        t: t, over: over, tuto: B.tuto.step(), x: px, r: r, x0: x0, x1: x1, mouthY: mouthY(), baseY: baseY(), swapped: swapped,
+        t: t, over: over, level: level, tuto: B.tuto.step(), x: px, r: r, x0: x0, x1: x1, mouthY: mouthY(), baseY: baseY(), swapped: swapped,
         mouths: { coton: px + (swapped ? 1 : -1) * half(), caramel: px + (swapped ? -1 : 1) * half() },
-        snacks: snacks.map(function (s) { return { kind: s.kind, x: s.x, y: s.y, vy: s.vy, state: s.state }; }),
-        broccoli: scores.broccoli, seed: scores.seed, record: B.store.get('gouter.best', 0), belly: [bellies.coton, bellies.caramel]
+        snacks: snacks.map(function (s) { return { kind: s.kind, x: s.x, fx: s.fx, y: s.y, vy: s.vy, state: s.state }; }),
+        broccoli: scores.broccoli, seed: scores.seed, record: best0(level || 1), belly: [bellies.coton, bellies.caramel]
       };
     }
   });

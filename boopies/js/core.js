@@ -81,6 +81,7 @@
       var b = ui.button(d.text, function () { if (!d.keep) close(); if (d.onClick) d.onClick(); }, d.primary ? 'primary' : '', p);
       if (d.primary || !first) first = b;
     });
+    if (first && !first.classList.contains('primary') && o.content) first = o.content.querySelector('button:not([disabled])') || first;
     if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 60);
     B.announce((o.title || '') + ' ' + (o.text || ''));
     return close;

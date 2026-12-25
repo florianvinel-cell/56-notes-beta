@@ -1,4 +1,4 @@
-/* Clac !: a toy. Each clac embroiders one motif into the blanket. */
+/* Clac !: a toy. Each clac is counted, for ever, and embroiders one motif. Past FULL motifs the oldest one makes room. */
 (function () {
   'use strict';
   var B = window.B;
@@ -10,7 +10,7 @@
     mustard: ['#FFF6E6', '#A91D22', '#1F5E46', '#2B4A8C', '#7A2F6B', '#F58FA0'],
     night: ['#F6EADB', '#F2B431', '#F6A6B2', '#8FD6B0', '#F0604D', '#8CC8F0']
   };
-  var pair, data, layer, layerKey, anims, counter, newBtn, panelWait;
+  var pair, data, layer, layerKey, anims, counter, newBtn;
 
   function radius() { return B.clamp(Math.min(B.w * .2, B.h * .18), 44, 130); }
   function bounds() {
@@ -19,8 +19,9 @@
   }
   function load() {
     var d = B.store.get('clac', null);
-    if (!d || !Array.isArray(d.motifs)) d = { color: 0, motifs: [], kept: false };
+    if (!d || !Array.isArray(d.motifs)) d = { color: 0, motifs: [] };
     d.motifs = d.motifs.filter(function (m) { return m && isFinite(m.x) && isFinite(m.y) && isFinite(m.s) && TYPES.indexOf(m.t) >= 0; });
+    if (!(d.total >= d.motifs.length)) d.total = d.motifs.length;
     return d;
   }
   function px(m) { return { x: m.x * B.w, y: m.y * B.h, s: m.s * Math.min(B.w, B.h) }; }
@@ -33,6 +34,18 @@
     var c = layer.getContext('2d'); c.scale(B.dpr, B.dpr);
     B.fabric.draw(c, 'fleece', COLORS[data.color] || 'red'); /* one full-screen blit per frame, not two */
     data.motifs.forEach(function (m) { if (!anims.some(function (a) { return a.m === m; })) drawMotif(c, m, 1); });
+  }
+  /* unpick the oldest motif: repaint the bare blanket over it */
+  function unpick() {
+    var m = data.motifs.shift(), p = px(m), c = layer.getContext('2d'), s = p.s * 1.35 + 4;
+    anims = anims.filter(function (a) { return a.m !== m; });
+    c.save(); c.beginPath(); c.rect(p.x - s, p.y - s, s * 2, s * 2); c.clip();
+    B.fabric.draw(c, 'fleece', COLORS[data.color] || 'red');
+    data.motifs.forEach(function (o) {
+      var q = px(o), d = s + q.s * 1.35;
+      if (Math.abs(q.x - p.x) < d && Math.abs(q.y - p.y) < d && !anims.some(function (a) { return a.m === o; })) drawMotif(c, o, 1);
+    });
+    c.restore();
   }
   /* nearest free spot around (x,y): no overlap with motifs, nor hidden under a Boopie */
   function spot(x, y, s) {
@@ -54,33 +67,25 @@
     return { x: B.clamp(x, s, B.w - s), y: B.clamp(y, B.top + s, B.h - 80), s: s * .55 };
   }
   function embroider(x, y, dist) {
-    if (data.motifs.length >= FULL) return;
+    data.total++;
+    while (data.motifs.length >= FULL) unpick();
     var far = Math.min(1, dist / (pair.r * 6)), min = Math.min(B.w, B.h);
     var size = B.clamp(min * (.036 + far * .034), 11, 36);
     var at = spot(x, y, size), threads = THREADS[COLORS[data.color]];
-    var n = data.motifs.length;
+    var n = data.total;
     var m = { x: at.x / B.w, y: at.y / B.h, s: at.s / min, t: TYPES[(Math.random() * TYPES.length) | 0], c: threads[(n + ((Math.random() * 3) | 0)) % threads.length], k: n % 12 };
     data.motifs.push(m); B.store.set('clac', data);
     anims.push({ m: m, t: 0, tick: 0 });
     count();
   }
   function count() {
-    var n = data.motifs.length;
-    counter.textContent = n + (n > 1 ? ' motifs' : ' motif');
-    newBtn.hidden = !(n >= FULL && data.kept);
+    var n = data.total;
+    counter.textContent = n.toLocaleString('fr-FR') + (n > 1 ? ' clacs' : ' clac');
+    newBtn.hidden = data.motifs.length < FULL;
   }
   function fresh() {
-    data.color = (data.color + 1) % COLORS.length; data.motifs = []; data.kept = false; B.store.set('clac', data);
-    anims = []; panelWait = 0; buildLayer(); count();
-  }
-  function fullPanel() {
-    B.ui.panel({
-      title: 'Ta couverture est finie.', text: 'Quarante motifs, un par clac.',
-      buttons: [
-        { text: 'En commencer une autre', primary: true, onClick: fresh },
-        { text: 'La garder encore un peu', onClick: function () { data.kept = true; B.store.set('clac', data); count(); } }
-      ]
-    });
+    data.color = (data.color + 1) % COLORS.length; data.motifs = []; B.store.set('clac', data);
+    anims = []; buildLayer(); count();
   }
   function dragHint() {
     var bd = bounds(), a = pair.a, b = pair.b, o = a.x <= b.x ? a : b, s = -1;
@@ -96,7 +101,7 @@
 
   B.scene('clac', {
     enter: function () {
-      data = load(); anims = []; panelWait = 0; layerKey = '';
+      data = load(); anims = []; layerKey = '';
       B.ui.topbar({ help: function () { if (!pair.joined && !pair.flight) pair.place(B.w / 2, B.h * .55); B.tuto.run('clac', steps(), true); } });
       var bottom = B.ui.el('div', 'bottom');
       counter = B.ui.label('', 'small', bottom); counter.setAttribute('role', 'status');
@@ -116,7 +121,6 @@
       count();
       B.tuto.run('clac', steps());
       B.tuto.hint(dragHint);
-      if (data.motifs.length >= FULL && !data.kept) panelWait = .6;
     },
     resize: function () {
       if (!pair) return;
@@ -131,10 +135,8 @@
         if (a.t >= .6) {
           anims.splice(i, 1);
           var c = layer.getContext('2d'); drawMotif(c, a.m, 1);
-          if (data.motifs.length >= FULL && !data.kept && !anims.length) panelWait = .7;
         }
       }
-      if (panelWait > 0 && (panelWait -= dt) <= 0) { B.tuto.stop(); fullPanel(); }
     },
     render: function (ctx) {
       if (layerKey !== [B.w, B.h, B.dpr].join()) buildLayer();
@@ -147,7 +149,7 @@
     up: function (p) { pair.up(p); },
     state: function () {
       var s = B.pairState(pair);
-      s.motifs = data.motifs.length; s.color = COLORS[data.color]; s.tuto = B.tuto.step();
+      s.motifs = data.motifs.length; s.total = data.total; s.color = COLORS[data.color]; s.tuto = B.tuto.step();
       return s;
     }
   });
