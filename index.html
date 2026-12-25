@@ -479,7 +479,12 @@ html.c56-compte .keep-k,html.c56-compte .keep-txt,html.c56-compte .keep-row,html
 @media (prefers-reduced-motion:reduce){.inv-fleche{animation:none}}
 .inv-row .glow:focus-visible{border-radius:999px}
 @media (max-width:480px){ .bar .beta-tag{display:none} .lock-kicker::after{content:' · bêta';color:var(--muted)} }
-.lx-aide[data-k="melodie"]{top:calc(env(safe-area-inset-top,0px) + 62px)!important}
+@media (max-width:520px) and (min-height:520px){ .lock-install{top:auto;bottom:calc(46px + env(safe-area-inset-bottom,0px))} }
+@media (max-width:520px) and (max-height:519px){ .lock-install{display:none} }
+@media (max-width:520px) and (min-height:681px) and (max-height:830px){ .lock .lock-haut{padding-bottom:6px} .lock .lock-title{font-size:1.9rem} }
+@media (max-width:340px){ .lock .lock-haut{padding-bottom:22px} .lock .lock-title{font-size:1.55rem} .lock .lock-sub{font-size:.88rem} }
+@media (orientation:landscape) and (max-height:520px){ .lock:has(#acct:not([hidden])) .lock-install{display:none} }
+@media (min-width:521px){ .lx-aide[data-k="melodie"]{top:calc(env(safe-area-inset-top,0px) + 62px)!important} }
 .ios-share{display:inline-block;width:.95em;height:1.15em;vertical-align:-.18em;background:var(--gold);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9H4v13h12V9h-3M10 15V2M6 6l4-4 4 4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9H4v13h12V9h-3M10 15V2M6 6l4-4 4 4'/%3E%3C/svg%3E") center/contain no-repeat}
 .keep-row{display:flex;gap:.6rem;flex-wrap:wrap}
 .keep-hint{margin:.1rem 0 0;font-size:.92rem;color:var(--muted);display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .9rem;opacity:0;transition:opacity 1.6s ease}
@@ -6295,7 +6300,7 @@ avantCle(bootLock);
 </script>
 <script>
 (function(){
-  var ICI='1301f02f06', K='56n-maj', pending=null;
+  var ICI='424651eabf', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
