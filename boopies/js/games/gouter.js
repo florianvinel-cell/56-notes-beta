@@ -14,7 +14,11 @@
   function baseY() { return B.h - B.insets.bottom - r * 1.25; }
   function mouthY() { return baseY() - r * .4; }
   function half() { return B.JOIN.dx / 2 * r; }
-  function clampX(x) { return B.clamp(x, x0 + r * 1.8, x1 - r * 1.8); }
+  /* snacks keep a margin from the edges, and the pair may slide a little past them:
+     either mouth can reach any snack without swapping sides */
+  function lo() { return x0 + r * 1.6; }
+  function hi() { return x1 - r * 1.6; }
+  function clampX(x) { return B.clamp(x, lo() - r * .5, hi() + r * .5); }
   function left() { return swapped ? b : a; }
   function right() { return swapped ? a : b; }
 
@@ -50,8 +54,8 @@
     if (++sinceHeart > 9 && Math.random() < .25) { kind = 'heart'; sinceHeart = 0; }
     else kind = Math.random() < (lastKind === 'broccoli' ? .3 : .7) ? 'broccoli' : 'seed';
     lastKind = kind;
-    var lo = x0 + r * .9, hi = x1 - r * .9, x = lo + Math.random() * (hi - lo);
-    if (lastX !== null) x = B.clamp(x, lastX - (hi - lo) * .6, lastX + (hi - lo) * .6);
+    var l = lo(), w = hi() - l, x = l + Math.random() * w;
+    if (lastX !== null) x = B.clamp(x, lastX - w * .6, lastX + w * .6);
     lastX = x;
     spawn(kind, x, 3.4 - u * .9);
     spawnT = 1.4 - u * .45;
@@ -137,7 +141,7 @@
     if (tutoGot.broccoli && tutoGot.seed) return;
     if ((tutoNext -= dt) > 0) return;
     var kind = tutoGot.broccoli ? 'seed' : 'broccoli';
-    spawn(kind, kind === 'broccoli' ? x0 + r * 1.1 : x1 - r * 1.1, 5.2);
+    spawn(kind, kind === 'broccoli' ? lo() : hi(), 5.2);
     tutoNext = .7;
   }
   function startTuto(force) {

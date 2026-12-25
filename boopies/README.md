@@ -1,6 +1,6 @@
 # Boopies
 
-Une petite app anti-stress avec deux petits hamsters en peluche, un aimant dans la tête.
+Une petite app anti-stress avec deux hamsters en peluche inséparables.
 
 **Trois mini-jeux :**
 

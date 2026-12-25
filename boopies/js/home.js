@@ -15,7 +15,7 @@
       var root = B.ui.el('main', 'home');
       var head = B.ui.el('header', '', null, root);
       B.ui.el('h1', '', 'Boopies', head);
-      B.ui.el('p', '', 'Deux petits hamsters, un aimant dans la tête.', head);
+      B.ui.el('p', '', 'Deux hamsters inséparables.', head);
       stage = B.ui.el('div', 'stage', null, root);
       var nav = B.ui.el('nav', 'menu', null, root);
       GAMES.forEach(function (g) {
