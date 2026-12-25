@@ -4,7 +4,12 @@ Une note par soir, pendant huit semaines. On raconte sa journée, on la traduit 
 
 **Ouvrir l'app :** https://florianvinel-cell.github.io/56-notes-beta/
 
-C'est une version d'essai. Tout ce que tu y écris (ta mélodie-clé, tes soirs, tes pensées) reste sur ton appareil, dans ton navigateur : rien n'est envoyé nulle part. L'app demande au navigateur de garder ces données. Pour les retrouver sur un autre appareil, ou si le navigateur les oublie, garde de temps en temps une copie : « Ton ciel » (le bouton ☼ en haut), puis « Garder une copie ». Sur un nouvel appareil, « Retrouver mon ciel » apparaît dès l'écran de la mélodie. Ce fichier contient ton journal : garde-le pour toi.
+C'est une version d'essai. Deux façons d'y entrer :
+
+- **Avec un compte** (un e-mail et un mot de passe) : tes soirs, tes pensées, tes textes, tes photos et tes pierres sont gardés sur un serveur en Irlande (Supabase), et tu les retrouves sur tous tes appareils. Les autres personnes ne peuvent pas les lire : la base les sépare. Mais ils n'y sont pas chiffrés pour toi seul : la personne qui tient le serveur pourrait techniquement y accéder.
+- **Sans compte** : tout reste dans ton navigateur, sur ton appareil. Garde de temps en temps une copie : « Ton ciel » (le bouton ☼ en haut), puis « Garder une copie ». Ce fichier contient ton journal : garde-le pour toi.
+
+On peut commencer sans compte et en créer un plus tard : l'app propose alors d'emporter le ciel déjà commencé.
 
 ## L'installer sur son téléphone
 

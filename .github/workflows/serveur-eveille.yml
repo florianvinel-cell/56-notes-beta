@@ -1,0 +1,23 @@
+# Le serveur gratuit des comptes se met en pause après sept jours sans visite. Une petite question par jour le garde éveillé.
+# La clé ci-dessous est la clé publique de l'app (elle est déjà dans la page) : elle ne donne accès à aucune fiche.
+# Si le serveur ne répond pas, cette tâche échoue, et GitHub prévient par e-mail.
+name: Le serveur des comptes reste éveillé
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  bonjour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Poser une question à la base
+        env:
+          URL: https://vuucedlgybbckcafsfmn.supabase.co
+          CLE: sb_publishable_QaB7TSpCL2sbVQD3oDwdkA_ba7tDIiK
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 3 --retry-all-errors -H "apikey: $CLE" "$URL/rest/v1/docs?select=id&limit=1" || true)
+          echo "réponse : $code"
+          # 401 est la bonne réponse : la base est éveillée, et refuse de montrer les fiches à qui n'a pas de compte
+          [ "$code" = "401" ]
