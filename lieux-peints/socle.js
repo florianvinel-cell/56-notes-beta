@@ -78,6 +78,7 @@ const Peint = (() => {
   // Un décor peint est gardé sur l'appareil (IndexedDB) : la visite suivante n'a plus qu'à l'ouvrir. Seulement les décors, jamais ce que la personne
   // écrit ou dépose. L'empreinte du code fait partie du nom : dès qu'un lieu change, ses anciennes images sont jetées. Sans IndexedDB, elles
   // restent en mémoire, compressées, le temps de la visite. « famille » : le début du nom d'une image dont on ne garde que la dernière version.
+  let cadence = () => 40; // combien de millisecondes de peinture à la fois : la page en demande moins quand la personne fait autre chose
   let gel = null; // la taille d'écran avec laquelle le lieu en cours se construit
   const empreinte = t => { let h = 7; for (let i = 0; i < t.length; i++) h = Math.imul(h, 31) + t.charCodeAt(i) | 0; return (h >>> 0).toString(36); };
   const SOCLE = [touchesG, cielPeintG, massifG, pierrePeinte, herbes, sapin, toile].join('');
@@ -100,12 +101,12 @@ const Peint = (() => {
   // tant qu'aucune image n'est à l'écran, on peint à plein temps, en laissant respirer la page
   async function construis(id) { const c = `${id}|${signe(id)}|${cle()}`; gel = await armoire.lis(c) || { V, S }; armoire.menage(id, `${id}|${signe(id)}|`); armoire.ecris(c, { V: gel.V, S: gel.S }); SP = gel.S; let fini = false; const s = gel.S;
     const B = Object.create(A, { part: { value: partage(id, c, s) }, hate: { value: (oui, noms) => { presse = oui; if (noms) travaux.forEach(j => { j.vite = noms.some(n => j.nom.startsWith(n)); }); } }, reste: { value: () => travaux.filter(j => j.id === id).length } });
-    try { const p = lieux[id](B).finally(() => { fini = true; }); (async () => { while (!fini) { if (travaux.length) tranche(40, id); await new Promise(r => setTimeout(r, 0)); } })(); const e = await p; e.s = s; return e; } finally { gel = null; } }
+    try { const p = lieux[id](B).finally(() => { fini = true; }); (async () => { while (!fini) { const ms = cadence(); if (ms && travaux.length) tranche(ms, id); await new Promise(r => ms < 40 ? setTimeout(r, 12) : setTimeout(r, 0)); } })(); const e = await p; e.s = s; return e; } finally { gel = null; } }
   const cle = () => `${Math.round(Math.log(V) * 9)}-${Math.round(Math.log(S) * 5)}`;
   const jette = id => { const s = scenes[id]; if (!s) return; delete scenes[id]; for (let i = travaux.length; i--;) if (travaux[i].id === id) travaux.splice(i, 1); if (s.ferme) s.ferme(); base.removeChild(s.racine); const T = new Set(); (function va(c) { if (c.texture instanceof P.Texture && c.texture !== P.Texture.EMPTY && ![HALO, TOUCHE, BRUME, ANNEAU, OISEAU, P.Texture.WHITE].includes(c.texture)) T.add(c.texture); (c.children || []).forEach(va); })(s.racine); s.racine.destroy({ children: true }); T.forEach(t => { if (!t.destroyed) t.destroy(true); }); };
   return {
     lieux, A,
-    async init(cv, o = {}) { P = PIXI; R = await P.autoDetectRenderer({ canvas: cv, width: 300, height: 300, resolution: 1, preference: 'webgl', antialias: false, backgroundColor: 0x0a0809, powerPreference: 'high-performance' }); gpu = R.type === P.RendererType.WEBGL; communes(); base = boite(); if (o.demande) A.demande = o.demande; if (o.progres) progres = o.progres; if (o.memoire) A.memoire = o.memoire; if (o.dit) A.dit = o.dit; },
+    async init(cv, o = {}) { P = PIXI; R = await P.autoDetectRenderer({ canvas: cv, width: 300, height: 300, resolution: 1, preference: 'webgl', antialias: false, backgroundColor: 0x0a0809, powerPreference: 'high-performance' }); gpu = R.type === P.RendererType.WEBGL; communes(); base = boite(); if (o.demande) A.demande = o.demande; if (o.progres) progres = o.progres; if (o.cadence) cadence = o.cadence; if (o.memoire) A.memoire = o.memoire; if (o.dit) A.dit = o.dit; },
     oublie(...ids) { (ids.length ? ids : Object.keys(scenes)).forEach(id => { if (scenes[id] === cours) cours = null; jette(id); }); }, // rendre la mémoire ; le lieu se repeindra
     prete: id => !!scenes[id] && scenes[id].cle === cle(),
     // on ne garde que deux lieux peints à la fois, pour ne pas remplir la mémoire du téléphone

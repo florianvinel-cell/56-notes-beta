@@ -82,6 +82,15 @@ button{font:inherit;cursor:pointer}
 .lock-bas .link{color:var(--soft);text-shadow:0 0 10px rgba(7,6,14,.95)}
 .lock-lune{position:absolute;left:50%;top:50%;width:31%;height:31%;transform:translate(-50%,-50%);border-radius:50%;opacity:0;transition:opacity 1.6s ease;pointer-events:none}
 .lock.peint .lock-lune.la{opacity:1}
+.lock-attend{position:absolute;z-index:3;left:50%;top:46%;width:104px;height:104px;margin:-52px 0 0 -52px;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s linear .7s;pointer-events:none}
+.lock-attend.on{opacity:1;visibility:visible;transition:opacity .7s ease}
+.lock-attend::before{content:"";position:absolute;inset:-34px;border-radius:50%;background:radial-gradient(circle,rgba(9,7,20,.62),rgba(9,7,20,0) 70%)}
+.lock-attend svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)} .lock-attend circle{fill:none;stroke:rgba(255,232,190,.2);stroke-width:1.4}
+.lock-attend #lockArc{stroke:rgb(255,214,140);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:97;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.6,.3,1)}
+.lock-attend i{position:absolute;inset:0;animation:lkTourne 2.6s linear infinite;will-change:transform} .lock-attend i::before{content:"";position:absolute;left:50%;top:0;width:12px;height:12px;margin:-4px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#fff6de 0 24%,rgba(255,205,120,.75) 40%,rgba(255,190,100,0) 72%);box-shadow:0 0 18px 5px rgba(255,196,110,.45)}
+.lock-attend p{position:absolute;left:50%;top:calc(100% + 26px);width:min(80vw,20rem);margin:0;transform:translateX(-50%);text-align:center;font-family:var(--f-display);font-style:italic;font-size:1.5rem;line-height:1.3;color:var(--text);text-shadow:0 0 14px #0a0816,0 0 4px #0a0816}
+@keyframes lkTourne{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){ .lock-attend i{animation:none;opacity:0} .lock-attend{top:37%} }
 .lock.peint .lock-dots{display:none} /* les six lumières du paysage les remplacent */
 .lock.peint .lk .pt{width:min(46px,60%);height:auto;aspect-ratio:1;background:url(lieux-peints/decors/mondes.webp) calc(var(--k)*100%/6) 0/700% 100%;opacity:1;box-shadow:0 0 18px 2px rgba(var(--mc),.5)}
 .lock.peint .lk{width:min(76px,27%);height:min(80px,28%);gap:.1rem} .lock.peint .lk .lb{font-family:var(--f-body);font-weight:400;font-size:.92rem;line-height:1.2;letter-spacing:0;color:var(--text);text-shadow:0 0 8px #0a0816,0 0 3px #0a0816}
@@ -908,6 +917,7 @@ html.envoi-ouvert #lock{visibility:hidden}
   <button class="beta-tag beta-install lock-install" id="betaInstall" type="button" hidden data-en="Install">Installer</button>
   <img class="lock-img" id="lockImg" alt="" aria-hidden="true" decoding="async">
   <canvas id="lockCv" aria-hidden="true"></canvas>
+  <div class="lock-attend" id="lockAttend" role="status"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9"/><circle id="lockArc" cx="18" cy="18" r="15.9" pathLength="100"/></svg><i aria-hidden="true"></i><p id="lockAttendTxt"></p></div>
   <div class="lock-inner">
     <div class="lock-haut">
       <p class="lock-kicker"><b>56</b> notes</p>
@@ -1437,7 +1447,7 @@ function gardeSoir(iso,e){ localEntries=lsRelire('56n-soirs',localEntries); if(e
 // Jamais par-dessus un soir qu'elle a déjà : c'est elle qui a le dernier mot.
 var renvoiSoirs={};
 function renvoieSoirs(){
-  if(!soirsCol||!dbReady||!renvoiPossible()) return;
+  if(!unlocked||!soirsCol||!dbReady||!renvoiPossible()) return;
   Object.keys(localEntries).forEach(function(iso){
     var e=localEntries[iso]; if(!validEntry(e)||e.saved!=="local"||NOTES[iso]||renvoiSoirs[iso]) return;
     function garde(){ var l=localEntries[iso]; if(l&&l.created===e.created){ l.saved="db"; gardeSoir(iso,l); } }
@@ -2219,9 +2229,9 @@ function lockOpen(seq){
   lockSay(lockMode==="set2"?L("Ta mélodie est gardée","Your melody is kept"):L("Bonsoir","Good evening"), lockWhere==="local"?L("Elle n’est gardée que sur cet appareil.","It is kept on this device only."):"");
   // la vue monte vers le ciel pendant que le ciel peint se prépare derrière ; l'écran de la mélodie s'efface quand il est prêt
   setTimeout(function(){ lockEl.classList.add('leve'); enterApp(); var t0=performance.now(),fait=false;
-    var dit=setTimeout(function(){ lockSay(lockTitle.textContent,L("Ton ciel se peint…","Your sky is being painted…")); },1800);
-    function ouvre(){ if(fait) return; fait=true; clearTimeout(dit); setTimeout(function(){ lockEl.classList.add('opening'); if(currentView==="ciel") playIntro(); setTimeout(function(){ lockEl.hidden=true; },1500); },Math.max(0,(pleinEcran(currentView)?1100:0)-(performance.now()-t0))); }
-    setTimeout(ouvre,12000); if(pleinEcran(currentView)) LX.pret().then(ouvre,ouvre); else ouvre(); },900);
+    var dit=setTimeout(function(){ if(!pleinEcran(currentView)) return; $('lockAttendTxt').textContent=currentView==="soirs"?L("Ton ciel se peint…","Your sky is being painted…"):L("Le lieu se peint…","The place is being painted…"); $('lockAttend').classList.add('on'); },350);
+    function ouvre(){ if(fait) return; fait=true; clearTimeout(dit); setTimeout(function(){ $('lockAttend').classList.remove('on'); lockEl.classList.add('opening'); if(currentView==="ciel") playIntro(); setTimeout(function(){ lockEl.hidden=true; LX.vu(); },1500); },Math.max(0,(pleinEcran(currentView)?1100:0)-(performance.now()-t0))); }
+    setTimeout(ouvre,30000); if(pleinEcran(currentView)) LX.pret().then(ouvre,ouvre); else ouvre(); },900);
   // la musique s'allume d'elle-même : la mélodie jouée vaut « oui » (c'est aussi ce qui autorise le son dans le navigateur).
   // On attend que la mélodie ait fini de résonner : le calcul des boucles du fond sonore est lourd, et lancé trop tôt
   // il pouvait faire décrocher la sortie audio et couper la fin de la mélodie. La musique arrive ensuite en fondu.
@@ -2418,6 +2428,7 @@ var COMPTE=(function(){
   function entre(){ // la mélodie vient d'être jouée
     if(!porte) return;
     fichesLocales().forEach(function(f){ ajoute(f[0],f[1],f[2]); }); save(); voyage();
+    notify('soirs'); notify('ciels'); // l'app les écoute depuis l'écran de la mélodie : elle doit voir entrer ces soirs, même sans réseau
     textesEntrent().then(function(){ porte=false; jset('c56-ranger',{uid:sess.uid,partis:{}}); jset('c56-emporter',null); who(); flush(); },function(e){ console.warn('56 notes : un texte n’a pas pu entrer dans le compte',e); flush(); }); } // sinon on recommencera à la prochaine ouverture
   function oublie(c,i){ // effacé dans le compte avant que l'appareil soit rangé : effacé ici aussi
     var g=jget('c56-ranger'); if(!g||!sess||g.uid!==sess.uid) return; g.partis[c+'/'+i]=1; jset('c56-ranger',g);
@@ -2623,12 +2634,22 @@ function bootLock(){
     }
     if(COMPTE) COMPTE.mot();
     lockRender(); $('lockFree').hidden=false; $('lockFree').textContent=L("Jouer librement","Play freely");
+    if(found) ecouteSoirs(); else if(!db) soirsVus(); applyEntries(); LX.davance();
   });
 }
 
 // ===== L'app =====
 var currentView="", skyReady=false;
 var soirsVus=null, soirsLus=new Promise(function(ok){ soirsVus=ok; });
+// les soirs se lisent dès l'écran de la mélodie : le ciel se peint derrière elle, et il est prêt quand elle s'ouvre. Rien n'est écrit avant d'entrer.
+function ecouteSoirs(){
+  if(soirsCol) return; if(!db){ soirsVus(); return; }
+  CX.base(db); var c=soirsCol=db.collection('soirs');
+  c.onSnapshot(function(snap){
+    var m={}; snap.docs.forEach(function(d){ var x=d.data(); if(validEntry(x)) m[d.id]=x; });
+    dbEntries=m; dbReady=true; applyEntries(); renvoieSoirs(); soirsVus();
+  },function(){ if(!unlocked&&soirsCol===c) soirsCol=null; else soirsVus(); }); // la base n'a pas répondu : on réessaie en entrant
+}
 function enterApp(){
   if(unlocked) return; suisLeSoir(); unlocked=true; // (l'écran de la mélodie a pu attendre toute une nuit)
   var app=$('app'); app.hidden=false;
@@ -2643,13 +2664,9 @@ function enterApp(){
     matinsCol.onSnapshot(function(snap){ var m={}; snap.docs.forEach(function(d){ m[d.id]=d.data(); }); dbMatins=m; matinsVus=true; renderMatins(); renvoieTextes(); },function(){});
     lectCol=db.collection('lectures');
     lectCol.onSnapshot(function(snap){ var m={}; snap.docs.forEach(function(d){ m[d.id]=d.data(); }); var first=!lectCol._vu; lectCol._vu=1; dbLect=m; if(first&&mSort==="coeur") renderMatins(); else lectRefresh(); },function(){}); // l'ordre « ceux qui me touchent » se règle à l'arrivée, puis ne bouge plus sous le doigt
-    loadBrouillon(); LX.base(db); CX.base(db);
+    loadBrouillon(); LX.base(db);
     db.collection('semaines').onSnapshot(function(snap){ voySemainesRecues(snap.docs); },function(){});
-    soirsCol=db.collection('soirs');
-    soirsCol.onSnapshot(function(snap){
-      var m={}; snap.docs.forEach(function(d){ var x=d.data(); if(validEntry(x)) m[d.id]=x; });
-      dbEntries=m; dbReady=true; applyEntries(); renvoieSoirs(); soirsVus();
-    },function(){ soirsVus(); });
+    if(soirsCol) renvoieSoirs(); else ecouteSoirs();
   } else soirsVus();
   initVoice(); initSample();
 }
@@ -5232,11 +5249,17 @@ var LX=(function(){
   $('lxMots').addEventListener('keydown',function(e){ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); $('lxOui').click(); } });
 
   /* ---------- charger, peindre ---------- */
+  var dernierToucher=0; lockEl.addEventListener('pointerdown',function(){ dernierToucher=performance.now(); },true); // une note jouée passe avant la peinture
+  function arc(p){ $('lockArc').style.strokeDashoffset=String(97-Math.max(0,Math.min(1,p))*97); }
+  // pendant que la mélodie attend, le ciel se peint derrière, tout doucement
+  function davance(){ var h=(location.hash||"").slice(1); if(h&&h!=="soirs"&&VIEWS[h]) return;
+    file=file.then(function(){ return charge(); }).then(function(){ return Promise.race([soirsLus,new Promise(function(r){ setTimeout(r,4000); })]); }).then(function(){ if(lieu&&lieu!=="ciel") return;
+      if(CX.neuf()) Peint.oublie("ciel"); mesure(); return Peint.montre("ciel").then(function(){ if(!scene) Peint.image(t,.016,lisse); }); }).catch(function(e){ try{ console.warn('56 notes · ciel peint d’avance',e); }catch(_){} }); }
   function script(f){ return new Promise(function(ok,non){ var s=document.createElement('script'); s.src='lieux-peints/'+f; s.onload=ok; s.onerror=function(){ s.remove(); non(new Error(f)); }; document.head.appendChild(s); }); }
   function charge(){ if(pret) return pret;
-    pret=FICHIERS.reduce(function(p,f){ return p.then(function(){ return charge[f]?null:script(f).then(function(){ charge[f]=1; if(f==='socle.js') lockLune(); }); }); },Promise.resolve()).then(function(){
+    pret=FICHIERS.reduce(function(p,f){ return p.then(function(){ return charge[f]?null:script(f).then(function(){ charge[f]=1; arc(.25*(FICHIERS.indexOf(f)+1)/FICHIERS.length); if(f==='socle.js') lockLune(); }); }); },Promise.resolve()).then(function(){
       Commun.branche(function(d,force){ glass(degMidi(d,4),0,.72*force); });
-      return Peint.init(cv,{demande:demande,memoire:memoire,dit:dit,progres:function(p){ $('lxBarre').style.width=(p*100)+"%"; }}); }).then(function(){ Peint.A.pierres=PZ.port; Peint.A.soirs=CX.port; });
+      return Peint.init(cv,{demande:demande,memoire:memoire,dit:dit,progres:function(p){ $('lxBarre').style.width=(p*100)+"%"; arc(.25+.75*p); }, cadence:function(){ return unlocked?40:LP.open>0?24:performance.now()-dernierToucher<450?0:9; }}); }).then(function(){ Peint.A.pierres=PZ.port; Peint.A.soirs=CX.port; });
     pret.catch(function(){ pret=null; }); return pret; }
   function mesure(){ LW=cv.clientWidth||window.innerWidth; LH=cv.clientHeight||window.innerHeight; Peint.taille(LW,LH,Math.min(window.devicePixelRatio||1,fin)); cv.style.width=cv.style.height=""; }
   function attend(txt,panne){ $('lxAttente').textContent=txt; voile.className="lx-voile"+(panne?" panne":""); }
@@ -5297,6 +5320,7 @@ var LX=(function(){
   return { arret:false, frame:frame, base:base, demande:demande, pret:function(){ return file; },
     veille:veille, silence:function(ms){ calme=performance.now()+ms; }, prepare:function(){ charge().catch(function(){}); }, // pendant que la mélodie attend, on charge les pinceaux
     enter:function(l){ clearTimeout(repos); if(l!==lieu||!scene) montre(l); }, vignettes:function(id,pose){ return scene&&scene.vignettes?scene.vignettes(id,pose):Promise.resolve(); },
+    davance:davance, vu:function(){ depuis=performance.now()+1500; }, // l'écran de la mélodie a disparu : la première leçon laisse d'abord regarder
     refait:function(){ if(lieu) montre(lieu); }, // un autre voyage s'ouvre sous les yeux
     leave:function(){ if(!lieu) return; leconFerme(); aide(""); tour++; lieu=""; scene=null; doigt.tenu=false; [$('lxAsk'),$('lxLire'),$('lxListe'),$('lxCiels')].forEach(function(d){ if(d.open) d.close(""); }); tais();
       // une minute et demie plus tard, la mémoire du téléphone est rendue
@@ -5412,7 +5436,7 @@ var CX=(function(){
   try{ choix=JSON.parse(lsGet('56n-ciels')||'{}')||{}; }catch(e){ choix={}; }
   function bon(v){ return !!v&&typeof v==="object"&&Object.prototype.hasOwnProperty.call(CIELS,v.temps); }
   function base(db){
-    col=db.collection('ciels');
+    if(col) return; col=db.collection('ciels');
     col.onSnapshot(function(snap){ var m={}; snap.docs.forEach(function(d){ var v=d.data(); if(bon(v)) m[d.id]=v; });
       Object.keys(attente).forEach(function(k){ m[k]=attente[k]; }); choix=m; version++; lsSet('56n-ciels',JSON.stringify(m)); },function(){}); }
   function garde(iso,v){ v.maj=new Date().toISOString(); choix[iso]=v; version++; lsSet('56n-ciels',JSON.stringify(choix)); if(!col) return;
@@ -6300,7 +6324,7 @@ avantCle(bootLock);
 </script>
 <script>
 (function(){
-  var ICI='424651eabf', K='56n-maj', pending=null;
+  var ICI='24d98ff4c4', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
