@@ -5252,6 +5252,7 @@ var LX=(function(){
   var dernierToucher=0; lockEl.addEventListener('pointerdown',function(){ dernierToucher=performance.now(); },true); // une note jouée passe avant la peinture
   function arc(p){ $('lockArc').style.strokeDashoffset=String(97-Math.max(0,Math.min(1,p))*97); }
   // pendant que la mélodie attend, le ciel se peint derrière, tout doucement
+  window.leconAVenir=function(){ return !!lieu&&(!scene||(!!ici&&!vues[ici])); }; // bêta : l'invitation à installer attend la première leçon du lieu
   function davance(){ var h=(location.hash||"").slice(1); if(h&&h!=="soirs"&&VIEWS[h]) return;
     file=file.then(function(){ return charge(); }).then(function(){ return Promise.race([soirsLus,new Promise(function(r){ setTimeout(r,4000); })]); }).then(function(){ if(lieu&&lieu!=="ciel") return;
       if(CX.neuf()) Peint.oublie("ciel"); mesure(); return Peint.montre("ciel").then(function(){ if(!scene) Peint.image(t,.016,lisse); }); }).catch(function(e){ try{ console.warn('56 notes · ciel peint d’avance',e); }catch(_){} }); }
@@ -6222,6 +6223,7 @@ avantCle(bootLock);
     if(['seuil','envoiRecu','envoi','lxLecon','fin','we'].some(la)||/\bshow\b/.test(($('coda')||{}).className||'')) return false;
     var f=document.activeElement; if(f&&/INPUT|TEXTAREA/.test(f.tagName)&&f.value) return false;
     if(!$('lock').hidden) return !/opening|seuil-dessous/.test($('lock').className)&&!$('lockRing').classList.contains('waiting')&&!document.querySelector('#lockDots .on')&&!/Rejoue|again/i.test($('lockTitle').textContent); // pas entre les deux fois où l'on joue sa clé
+    if(window.leconAVenir&&leconAVenir()) return false; // la leçon du lieu doit encore s'ouvrir : elle passe d'abord
     return /^#?(soirs|ciel)?$/.test(location.hash); }
   var horloge=setInterval(function(){ if(document.hidden) return; vu+=.5; calme=tranquille()?calme+.5:0;
     if(calme<1.5||!(invite||(ios&&vu>=4)||vu>=45)) return;
@@ -6324,7 +6326,7 @@ avantCle(bootLock);
 </script>
 <script>
 (function(){
-  var ICI='24d98ff4c4', K='56n-maj', pending=null;
+  var ICI='ea29f1acba', K='56n-maj', pending=null;
   function get(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
   function visible(el){ return !!(el&&el.offsetParent!==null); }
   function calme(){
